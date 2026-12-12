@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Keep CHROME valid when the orb image changes its Chrome version.
+chrome=$(find "$HOME/.agent-browser/browsers" -path '*/chrome-*/chrome' -type f -executable | sort -V | tail -1)
+if [[ -z "$chrome" ]]; then
+  echo 'Could not find Chrome for Testing in the orb' >&2
+  exit 1
+fi
+mkdir -p "$HOME/.cache/duet"
+ln -sfn "$chrome" "$HOME/.cache/duet/chrome"

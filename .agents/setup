@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if ! command -v ffmpeg >/dev/null; then
+  echo 'Installing FFmpeg for the video tests'
+  time sudo apt-get update
+  time sudo apt-get install -y --no-install-recommends ffmpeg
+fi
+
+echo 'Installing locked npm dependencies'
+time npm ci --prefer-offline --no-audit --no-fund
