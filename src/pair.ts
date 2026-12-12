@@ -3,7 +3,52 @@ import jsQR from "jsqr";
 import { Effect, Schema as S } from "effect";
 import { context2d } from "./dom";
 
-export async function localCode(peer: RTCPeerConnection) {
+// Stable df1 wire dictionary. Unknown SDP lines pass through unchanged.
+const prefixes = [
+  "v=0",
+  "o=- ",
+  "s=-",
+  "t=0 0",
+  "a=group:BUNDLE 0",
+  "a=extmap-allow-mixed",
+  "a=msid-semantic: WMS",
+  "m=application 9 UDP/DTLS/SCTP webrtc-datachannel",
+  "c=IN IP4 ",
+  "a=candidate:",
+  "a=ice-ufrag:",
+  "a=ice-pwd:",
+  "a=ice-options:trickle",
+  "a=fingerprint:sha-256 ",
+  "a=setup:actpass",
+  "a=setup:active",
+  "a=mid:0",
+  "a=sctp-port:5000",
+  "a=max-message-size:262144",
+  "m=application ",
+];
+export function pack(sdp: string) {
+  return sdp
+    .split("\r\n")
+    .map((line) => {
+      const index = prefixes.findIndex((prefix) => line.startsWith(prefix));
+      const prefix = prefixes[index];
+      return prefix === undefined
+        ? line
+        : `${index}:${line.slice(prefix.length)}`;
+    })
+    .join("\r\n");
+}
+function unpack(data: string) {
+  const sdp = data.replace(/^(\d+):/gm, (_, index: string) => {
+    const prefix = prefixes[Number(index)];
+    if (prefix === undefined) throw new InvalidCode();
+    return prefix;
+  });
+  if (sdp.length > 32000) throw new InvalidCode();
+  return sdp;
+}
+
+export async function localCode(peer: RTCPeerConnection, compact = false) {
   await peer.setLocalDescription();
   // Manual signaling must include candidates in the same message as the SDP.
   if (peer.iceGatheringState !== "complete")
@@ -24,7 +69,7 @@ export async function localCode(peer: RTCPeerConnection) {
     throw Error(
       "No network route found. Check WebRTC settings and start over.",
     );
-  const compressed = new Blob([sdp])
+  const compressed = new Blob([compact ? pack(sdp) : sdp])
     .stream()
     .pipeThrough(new CompressionStream("deflate"));
   const data = new Uint8Array(await new Response(compressed).arrayBuffer());
@@ -39,6 +84,7 @@ const DataOnly = S.String.check(
 export const readCode = Effect.fn("Pair.readCode")(function* (
   input: unknown,
   type: "offer" | "answer",
+  compact = false,
 ) {
   const prefix = `duet1:${type}:`;
   const code = yield* S.decodeUnknownEffect(
@@ -58,7 +104,7 @@ export const readCode = Effect.fn("Pair.readCode")(function* (
         text += chunk;
         if (text.length > 32000) throw new InvalidCode();
       }
-      return text;
+      return compact ? unpack(text) : text;
     },
     catch: () => new InvalidCode(),
   });

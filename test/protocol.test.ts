@@ -2,7 +2,26 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deflateSync } from "node:zlib";
 import { Effect, Option, Result } from "effect";
-import { readCode } from "../src/pair";
+import { pack, readCode } from "../src/pair";
+import { contribution, openInvite, seal } from "../src/friends";
+
+test("friend replies are locked to one offer and one friend", async () => {
+  const friend = { name: "Sam", id: "abcdefghijkl", secret: contribution() };
+  const raw = "duet1:offer:" + btoa("test");
+  const invite = await seal(friend, raw);
+  assert.equal((await openInvite(invite, [friend])).code, raw);
+  const reply = await seal(friend, raw.replace("offer", "answer"), invite);
+  assert.equal(
+    (await openInvite(reply, [friend], invite)).code,
+    "duet1:answer:" + btoa("test"),
+  );
+  await assert.rejects(openInvite(invite, []));
+  await assert.rejects(
+    openInvite(invite, [{ ...friend, secret: contribution() }]),
+  );
+  await assert.rejects(openInvite(reply, [friend], await seal(friend, raw)));
+  await assert.rejects(openInvite(reply, [friend]));
+});
 import {
   parseChat,
   parseCommand,
@@ -74,6 +93,14 @@ test("pairing accepts data only and bounds decompressed input", async () => {
   const code = (s: string) =>
     "duet1:offer:" + deflateSync(s).toString("base64");
   const data = "v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n";
+  const example =
+    data +
+    "a=setup:actpass\r\na=mid:0\r\na=unknown:42\r\na=sctp-port:5000\r\na=max-message-size:262144\r\n";
+  assert.ok(code(pack(example)).length < code(example).length);
+  assert.equal(
+    (await Effect.runPromise(readCode(code(pack(example)), "offer", true))).sdp,
+    example,
+  );
   const decode = (raw: unknown) =>
     Effect.runPromise(Effect.result(readCode(raw, "offer")));
   assert.ok(Result.isSuccess(await decode(code(data))));

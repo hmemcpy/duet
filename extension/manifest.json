@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Duet • Watch together",
   "description": "Sync two HTML5 players and share moments in a private, direct chat.",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "options_page": "access.html",
   "minimum_chrome_version": "116",
   "permissions": ["sidePanel", "activeTab", "scripting", "webNavigation"],

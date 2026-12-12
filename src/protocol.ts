@@ -1,4 +1,5 @@
 import { Schema as S } from "effect";
+export const Contribution = S.String.check(S.isPattern(/^[A-Za-z0-9+/]{43}=$/));
 
 const seconds = S.Finite.check(S.isGreaterThanOrEqualTo(0));
 const instant = S.Finite.check(S.isGreaterThanOrEqualTo(0));
@@ -74,6 +75,8 @@ const Call = S.Union([
 ]);
 export type Call = typeof Call.Type;
 const Control = S.Union([
+  S.Struct({ type: S.Literal("friend"), contribution: Contribution }),
+  S.Struct({ type: S.Literal("friendsAvailable") }),
   Call,
   S.Struct({ type: S.Literal("ping"), at: instant }),
   S.Struct({ type: S.Literal("pong"), start: instant, at: instant }),

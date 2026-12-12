@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import jsQR from "jsqr";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -94,8 +95,8 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await screenshot(a.panel, "home");
   await a.panel.click("#create");
   await b.panel.click("#join");
-  await a.panel.waitForSelector("#qr");
-  await screenshot(a.panel, "invite");
+  await a.panel.waitForSelector("#copy");
+  await screenshot(a.panel, "invite-step");
   async function exportLog(panel: Page) {
     const download = panel.waitForEvent("download");
     await panel.click("#exportLog");
@@ -116,6 +117,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     [a, b],
     [b, a],
   ] as const) {
+    await from.panel.click("#qrDetails summary");
     await from.panel.waitForSelector("#qr");
     const png = await from.panel.getAttribute("#qr", "src");
     const payload = png?.split(",")[1];
@@ -126,7 +128,12 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
       buffer: Buffer.from(payload, "base64"),
     });
     await to.panel.waitForFunction(() =>
-      document.querySelector("textarea")?.value.startsWith("duet1:"),
+      document
+        .querySelector<HTMLTextAreaElement>("#code")
+        ?.value.startsWith("duet1:"),
+    );
+    t.diagnostic(
+      `First exchange: ${(await to.panel.inputValue("#code")).length} characters`,
     );
     await to.panel.click("#accept");
   }
@@ -136,6 +143,21 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
       () => document.querySelector("#sync")?.textContent === "Paused",
     );
   }
+  for (const [user, name] of [
+    [a, "Sam"],
+    [b, "Alex"],
+  ] as const) {
+    await user.panel.click("#addFriend");
+    await user.panel.fill("#friendName", name);
+    if (user === a) await screenshot(user.panel, "add-friend");
+    await user.panel.press("#friendName", "Enter");
+    if (user === a) {
+      await b.panel.getByText("Add back as a friend").waitFor();
+      assert.equal(await user.panel.evaluate(() => localStorage.length), 0);
+    }
+  }
+  await a.panel.getByText("Friends · Sam").waitFor();
+  await b.panel.getByText("Friends · Alex").waitFor();
   await a.panel.check("#history");
   await a.page.evaluate(() => document.querySelector("video")?.play());
   await b.page.waitForFunction(
@@ -358,4 +380,58 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await a.page.waitForFunction(() => document.querySelector("video")?.paused);
   await a.panel.getByText("Disconnected", { exact: true }).waitFor();
   assert.match(await exportLog(a.panel), /connection lost/);
+  await a.panel.click("#leave");
+  await a.panel.getByText("Sam", { exact: true }).waitFor();
+  await b.panel.getByText("Alex", { exact: true }).waitFor();
+  await screenshot(b.panel, "friends");
+  await b.panel.getByText("Invite", { exact: true }).click();
+  for (const [from, to, selector] of [
+    [b, a, "#returnCode"],
+    [a, b, "#code"],
+  ] as const) {
+    await from.panel.waitForSelector("#copy");
+    await screenshot(
+      from.panel,
+      selector === "#code" ? "friend-reply" : "friend-invite",
+    );
+    const { pixels, size } = await from.panel.evaluate(async () => {
+      const img = document.querySelector<HTMLImageElement>("#qr");
+      if (!img) throw Error();
+      await img.decode();
+      const c = document.createElement("canvas");
+      const size = (c.width = c.height = img.naturalWidth / 2);
+      const ctx = c.getContext("2d");
+      if (!ctx) throw Error();
+      ctx.drawImage(img, 0, 0, size, size);
+      return {
+        size,
+        pixels: Array.from(ctx.getImageData(0, 0, size, size).data),
+      };
+    });
+    const token = jsQR(new Uint8ClampedArray(pixels), size, size)?.data;
+    assert.ok(token && token.startsWith("df1:"));
+    t.diagnostic(`Friend exchange: ${token.length} characters`);
+    await to.panel.locator(selector).evaluate((node, text) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", text);
+      node.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData,
+        }),
+      );
+    }, token);
+  }
+  await a.panel.getByText("Watching with Sam").waitFor();
+  await b.panel.getByText("Watching with Alex").waitFor();
+  await a.panel.fill("#message", "Hello again");
+  await a.panel.press("#message", "Enter");
+  await b.panel.getByText("Hello again").waitFor();
+  await screenshot(b.panel, "reconnected");
+  await b.panel.click("#leave");
+  b.panel.once("dialog", (dialog) => dialog.accept());
+  await b.panel.getByText("Forget", { exact: true }).click();
+  await b.panel.reload();
+  assert.equal(await b.panel.isVisible("#friends"), false);
 });

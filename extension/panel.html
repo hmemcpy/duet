@@ -9,6 +9,7 @@
   <button id="exportLog" class="link" title="Download the last 500 connection events before leaving or starting over">Export log</button>
   <main id="setup">
     <section id="intro">
+      <section id="friends" hidden><h3>Friends</h3><div id="people"></div><small>Paste a friend’s invite to prepare your reply.</small><textarea id="returnCode" rows="1" aria-label="Friend invite" placeholder="Paste friend invite"></textarea></section>
       <img src="night.svg" alt="Two cats watching the moon rise over a lake">
       <h1>Movie night for two</h1>
       <p>Open the same video on both screens. Either of you can play, pause or skip ahead.</p>
@@ -20,9 +21,9 @@
       <button id="back" class="link">← Start over</button>
       <h1 id="step"></h1><p id="hint"></p>
       <div id="out" hidden>
-        <img id="qr" alt="Connection QR code">
         <div class="row"><button id="copy">Copy code</button><button id="save">Save QR</button></div>
-        <small>Send privately via Telegram. Codes can include your network address.</small>
+        <small id="privacyHint">Share privately. Codes can include your network address.</small>
+        <details id="qrDetails"><summary>Show QR code</summary><img id="qr" alt="Connection QR code"></details>
       </div>
       <form id="input" hidden>
         <textarea id="code" placeholder="Paste a code or QR image" aria-label="Connection code"></textarea>
@@ -33,6 +34,11 @@
   </main>
   <section id="room" hidden>
     <div id="bar"><div class="row"><h3 id="sync">Choose your video</h3><button class="link" id="leave">Leave</button></div>
+      <div id="friendBar" hidden>
+        <button id="addFriend" class="link">+ Add friend</button>
+        <form id="friendForm" hidden class="row"><input required maxlength="32" id="friendName" placeholder="Name on this device" aria-label="Friend name"><button class="link">Save</button><button class="link" type="button" id="cancelFriend">Cancel</button></form>
+        <small id="friendStatus" role="status" hidden></small>
+      </div>
       <small id="metrics"></small>
       <button id="attach">Sync this tab</button>
       <div id="player-access"></div>

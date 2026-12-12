@@ -18,8 +18,7 @@ No accounts. No server. No relay.
 ## Watch together
 
 1. Both of you open the same video page.
-2. One clicks the Duet toolbar icon, then **Create an invite** — a QR code and
-   text code appear in the side panel.
+2. One clicks the Duet toolbar icon, then **Create an invite** and **Copy invite**. Choose **Show QR code** for the image instead.
 3. Send it to your partner over Telegram or any private channel. They press
    **Join with a code**, scan or paste your code, and send their reply back.
 4. You paste their reply. When the panel shows **Direct • 2 online**, press
@@ -30,6 +29,12 @@ fails loudly — Duet never falls back to a relay that could carry your traffic.
 
 Codes contain your network addresses (the same ones any website sees).
 Exchange them only with the person you're watching with.
+
+## Watch again with a friend
+
+Once connected, choose **Add friend** and give your partner a local name. They choose **Add back as a friend** and name you too. Both people must save before leaving. Only add someone you trust after exchanging the first codes privately.
+
+Next time, click **Invite** beside the name and send the encrypted invite. Your friend pastes it on the home screen and sends the automatically prepared reply. Paste the reply to connect. Each code expires after ten minutes. Both messages are still needed because no server passes them between you. **Forget** removes the saved pairing on this device. Use the full exchange again if either person loses it.
 
 ## What syncs
 

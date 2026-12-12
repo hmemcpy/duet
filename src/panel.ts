@@ -13,6 +13,15 @@ import {
 import { element as $, field, context2d, chatImage } from "./dom";
 import { setupCalls } from "./calls";
 import { downloadLog, observe, record } from "./diagnostics";
+import {
+  contribution,
+  forget,
+  friends,
+  openInvite,
+  remember,
+  seal,
+  type SavedFriend,
+} from "./friends";
 
 record("panel opened");
 $("exportLog").onclick = () => {
@@ -47,6 +56,89 @@ let host: boolean,
   code: string,
   connected = false;
 let calls: ReturnType<typeof setupCalls> | undefined;
+let friend: SavedFriend | undefined;
+let originalOffer = "";
+const nameInput = field("friendName", HTMLInputElement);
+let mine = "",
+  theirs = "";
+function listFriends() {
+  const people = $("people");
+  people.replaceChildren();
+  const saved = friends();
+  $("friends").hidden = !saved.length;
+  for (const entry of saved) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const name = document.createElement("span");
+    name.textContent = entry.name;
+    const invite = document.createElement("button");
+    invite.className = "link";
+    invite.textContent = "Invite";
+    invite.onclick = () => {
+      friend = entry;
+      start(true);
+    };
+    const remove = document.createElement("button");
+    remove.className = "link";
+    remove.textContent = "Forget";
+    remove.onclick = () => {
+      if (
+        confirm(
+          `Forget ${entry.name}? You’ll need a full exchange to add them again.`,
+        )
+      ) {
+        forget(entry.id);
+        listFriends();
+      }
+    };
+    row.append(name, invite, remove);
+    people.append(row);
+  }
+}
+listFriends();
+window.addEventListener("storage", listFriends);
+function friendStatus(text: string) {
+  $("friendBar").hidden = false;
+  $("friendForm").hidden = $("addFriend").hidden = true;
+  $("friendStatus").textContent = text;
+  $("friendStatus").hidden = false;
+}
+async function saveFriend() {
+  if (!mine || !theirs || friend) return;
+  try {
+    friend = await remember(
+      nameInput.value.trim(),
+      host ? mine : theirs,
+      host ? theirs : mine,
+    );
+    if (connected) friendStatus(`Friends · ${friend.name}`);
+  } catch {
+    friendStatus("Could not save this friend on this device.");
+  }
+}
+$("addFriend").onclick = () => {
+  $("addFriend").hidden = true;
+  $("friendForm").hidden = false;
+  nameInput.focus();
+};
+$("cancelFriend").onclick = () => {
+  $("addFriend").hidden = false;
+  $("friendForm").hidden = true;
+};
+$("friendForm").onsubmit = (e) => {
+  e.preventDefault();
+  if (!connected || mine) return;
+  const name = nameInput.value.trim();
+  if (
+    !name ||
+    friends().some((f) => f.name.toLowerCase() === name.toLowerCase())
+  )
+    return notify("Choose a new name for this friend.");
+  mine = contribution();
+  send({ type: "friend", contribution: mine });
+  friendStatus("Waiting for your partner to add you too.");
+  void saveFriend();
+};
 function step(title: string, hint: string) {
   $("step").textContent = title;
   $("hint").textContent = hint;
@@ -84,6 +176,8 @@ function start(creator: boolean) {
     $("room").hidden = false;
     $("status").textContent = "Direct • 2 online";
     $("status").className = "live";
+    if (friend) friendStatus(`Watching with ${friend.name}`);
+    else send({ type: "friendsAvailable" });
     calls = setupCalls(send, host, peer.getConfiguration().iceServers ?? []);
     pulse();
     heartbeat = setInterval(pulse, 1000);
@@ -113,6 +207,7 @@ function lost() {
     calls?.close();
     $("player-access").replaceChildren();
     connected = false;
+    $("friendBar").hidden = true;
     apply(true);
     $("status").className = "";
     $("status").textContent = "Offline";
@@ -136,7 +231,8 @@ async function offer() {
     "Gathering connection details. This can take a few seconds.",
   );
   try {
-    code = await localCode(peer);
+    code = await localCode(peer, !!friend);
+    if (friend) code = await seal(friend, code, originalOffer);
     record("code generated");
   } catch (e) {
     record("generation failed");
@@ -148,20 +244,28 @@ async function offer() {
   }
   if (connected) return;
   const image = qrImage(code);
+  $("qrDetails").hidden = !image;
+  $("copy").textContent = host ? "Copy invite" : "Copy reply";
+  if (friend)
+    $("privacyHint").textContent =
+      "Encrypted for this friend · Expires in 10 minutes";
   $("qr").hidden = $("save").hidden = !image;
   if (image) qr.src = image;
   $("out").hidden = false;
   if (host) {
     step(
-      "Invite your partner",
-      "Share your code, then paste their reply below. Keep this panel open.",
+      friend ? `Invite ${friend.name}` : "1 of 2 · Send your invite",
+      friend
+        ? "Send the invite privately. Paste their reply here to connect automatically."
+        : "Copy the invite into a private chat. Keep this panel open for the reply.",
     );
     $("input").hidden = false;
+    codeInput.placeholder = "Paste reply or QR image";
     $("accept").textContent = "Connect";
   } else
     step(
-      "Send your reply",
-      "Send this code back. You’ll connect when your partner accepts it.",
+      friend ? `Reply to ${friend.name}` : "2 of 2 · Send your reply",
+      "Copy this reply to the same private chat. Keep Duet open until you connect.",
     );
 }
 $("create").onclick = () => start(true);
@@ -173,7 +277,7 @@ $("back").onclick = $("leave").onclick = () => {
 $("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText(code);
-    notify("Copied. Paste into your private Telegram chat.");
+    notify("Copied. Paste into your private chat.");
   } catch {
     window.prompt("Copy this code", code);
   }
@@ -189,7 +293,9 @@ async function loadQR(file: File) {
     const text = await scan(file);
     if (!text) throw Error();
     codeInput.value = text;
-    notify("QR read. Confirm below.");
+    if (text.startsWith("df1:"))
+      field("input", HTMLFormElement).requestSubmit();
+    else notify("QR read. Confirm below.");
   } catch {
     record("QR unreadable");
     notify("Cannot read this QR. Try the original PNG or paste the text code.");
@@ -200,7 +306,26 @@ fileInput.onchange = () => {
   if (file) loadQR(file);
 };
 document.onpaste = (e) => {
+  if (connected || $("setup").hidden || accept.disabled) return;
   const file = e.clipboardData?.files[0];
+  const text = e.clipboardData?.getData("text/plain").trim();
+  if (
+    !$("intro").hidden &&
+    (file || text?.startsWith("duet1:offer:") || text?.startsWith("df1:"))
+  )
+    start(false);
+  if (!$("input").hidden && text?.startsWith("df1:")) {
+    e.preventDefault();
+    codeInput.value = text;
+    field("input", HTMLFormElement).requestSubmit();
+    return;
+  }
+  if (!$("input").hidden && text?.startsWith("duet1:")) {
+    e.preventDefault();
+    codeInput.value = text;
+    accept.focus();
+    return;
+  }
   if (!$("input").hidden && !connected && file) {
     e.preventDefault();
     loadQR(file);
@@ -208,9 +333,30 @@ document.onpaste = (e) => {
 };
 $("input").onsubmit = async (e) => {
   e.preventDefault();
+  if (accept.disabled) return;
   accept.disabled = true;
+  const input = codeInput.value.trim();
+  let raw = input;
+  let sender: SavedFriend | undefined;
+  if (friend || input.startsWith("df1:")) {
+    try {
+      if (host && !friend) throw Error();
+      const opened = await openInvite(
+        input,
+        friend ? [friend] : friends(),
+        host ? code : "",
+      );
+      raw = opened.code;
+      sender = opened.friend;
+    } catch {
+      accept.disabled = false;
+      codeInput.value = "";
+      notify("Friend code expired or didn’t match. Ask for a fresh code.");
+      return;
+    }
+  }
   const paired = await Effect.runPromise(
-    readCode(codeInput.value.trim(), host ? "answer" : "offer").pipe(
+    readCode(raw, host ? "answer" : "offer", !!sender).pipe(
       Effect.tapError(() => Effect.sync(() => record("invalid code"))),
       Effect.flatMap((description) =>
         Effect.tryPromise(() => peer.setRemoteDescription(description)).pipe(
@@ -228,6 +374,10 @@ $("input").onsubmit = async (e) => {
     return;
   }
   record("remote description accepted");
+  if (sender && !host) {
+    friend = sender;
+    originalOffer = input;
+  }
   $("input").hidden = $("out").hidden = true;
   if (host) {
     if (!connected) step("Connecting…", "Checking the direct connection.");
@@ -261,6 +411,16 @@ function pulse() {
 }
 function receive(m: Control) {
   if (!connected) return;
+  if (m.type === "friendsAvailable" || m.type === "friend") {
+    if (friend) return;
+    $("friendBar").hidden = false;
+    if (m.type === "friend" && !theirs) {
+      theirs = m.contribution;
+      $("addFriend").textContent = "Add back as a friend";
+      void saveFriend();
+    }
+    return;
+  }
   if (m.type === "call") {
     void calls?.receive(m);
     return;
