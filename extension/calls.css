@@ -1,0 +1,9 @@
+#call{padding:12px 16px;border-bottom:1px solid var(--line);background:#151623;overflow:auto;flex:none;max-height:45vh}
+#call small{margin:3px 0 9px}#call button:not(.link){padding:9px 6px}
+#call #endCall,#call #callError{color:#ffada6}#call #callError{margin:8px 0 0}
+#call button[aria-pressed=true]{background:var(--mint);color:#122827;border-color:transparent}
+#stage{position:relative;margin:6px 0 10px;background:#090a11;border-radius:12px;overflow:hidden}
+#stage video{display:block;width:100%;height:min(21vh,190px);object-fit:contain}
+#stage #self{transform:scaleX(-1)}#stage #partner:not([hidden])+#self{position:absolute;bottom:7px;right:7px;width:27%;height:35%;object-fit:cover;border-radius:7px;border:1px solid #ffffff70}
+#call #hear{margin-bottom:8px}#call button:disabled{opacity:.65;cursor:wait}
+#bar{max-height:32vh;overflow:auto}#log{min-height:44px}#composer{min-height:62px}

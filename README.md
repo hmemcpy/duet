@@ -10,11 +10,10 @@ No accounts. No server. No relay.
 
 ## Install
 
-1. Install [Node.js](https://nodejs.org) 18+.
-2. `npm ci && npm run build`
-3. Open `chrome://extensions`, enable **Developer mode**, click **Load
-   unpacked**, and select this folder (`duet/extension` is inside the clone).
-4. Do the same on your partner's browser.
+1. Extract the install ZIP. If building from source instead, use Node.js 26 and run `npm ci && npm run build`.
+2. Open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked**.
+3. Choose the folder containing `manifest.json`: `Duet` from the install ZIP or `extension` from the build. Keep that folder in place.
+4. Repeat on your partner's browser.
 
 ## Watch together
 
@@ -42,8 +41,11 @@ stay personal — changing them never interrupts your partner.
 
 ## The side panel
 
+- Choose **Start call** and wait for your partner to join. Each person starts with the mic and camera off. Turn on either device separately and allow Chrome access when prompted. **End call** stops both devices without ending playback or chat.
 - **Chat** between the two of you, encrypted in transit, kept in memory only.
-- **Capture frame** grabs the current frame; annotate it by dragging on the
+- **Capture & send** shares the current video frame immediately. Your unfinished message and drawings stay private.
+- Hover over or right-click a shared screenshot to draw on a copy, save it, or delete it from your own chat. Deleting leaves any caption intact.
+- **Preview** grabs the current frame; annotate it by dragging on the
   canvas and send it to the chat. A timestamp button under each message pauses
   both players at that exact moment of the film.
 - **Keep last 15 seconds of stills** builds a local, on-device filmstrip of
@@ -55,18 +57,18 @@ instead of sharing a black frame.
 
 ## How it's built
 
-- `extension/` — manifest, worker, side panel (HTML/CSS), landing illustration
-- `src/panel.js` — pairing UI, WebRTC session, sync loop, chat
-- `src/player.js` — content-script half that attaches to the page's `<video>`
-- `src/pair.js` — invite/answer codes (deflate + base64) and QR encode/decode
-- `test/duet.test.js` — end-to-end: two isolated Chrome profiles pair by QR,
-  sync a real video, exchange an annotated frame
+- `src/protocol.ts` uses Effect Schema to parse unknown messages and derive their TypeScript types.
+- `src/pair.ts` handles QR codes and limits pairing to data channels. `src/calls.ts` negotiates a separate WebRTC connection after acceptance.
+- `src/panel.ts`, `src/player.ts`, `src/access.ts` and `src/worker.ts` build into the scripts Chrome loads from `extension/`.
 
-`npm test` runs the full flow against headless Chrome. Only STUN
-(Google/Cloudflare public servers) is used to find a direct route.
+`npm run check` runs strict TypeScript checks. For `npm test`, install FFmpeg and set `CHROME` to the path of a recent Chrome executable. Tests cover malformed input and two isolated Chrome profiles using a generated video, fake media devices and controlled permission denials and grants. They open the panel HTML in a tab and do not test native prompts or the browser's side panel frame.
+
+## Device access
+
+If Chrome blocks capture, choose **Set up device access** in the call or right-click Duet and choose **Options**. Test each device separately and allow access when prompted. Tests stop capture immediately and never share media. Return to your call and click Mic or Camera to start sharing.
 
 ## Limitations
 
 - Both people need access to the page — Duet syncs state, it doesn't stream.
-- Cross-origin `<iframe>` players can't be reached (browser security).
+- For an embedded player, start the video first and grant access only to its listed site. Restricted pages, protected playback and nonstandard players may not work.
 - Strict VPNs or carrier NATs that block WebRTC will prevent pairing.

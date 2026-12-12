@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Device access · Duet</title>
+  <link rel="stylesheet" href="panel.css">
+  <script defer src="access.js"></script>
+</head>
+<body>
+  <main>
+    <strong>Duet</strong>
+    <h1>Set up voice and video</h1>
+    <p>Test only what you want to use. Each test briefly turns on one device, then stops it. Nothing is recorded or sent to your partner.</p>
+    <section>
+      <button id="audio" class="primary">Test microphone</button>
+      <small id="audioStatus" role="status"></small>
+      <button id="audioSettings" class="link" hidden>Open Chrome microphone settings ↗</button>
+    </section>
+    <section>
+      <button id="video">Test camera</button>
+      <small id="videoStatus" role="status"></small>
+      <button id="videoSettings" class="link" hidden>Open Chrome camera settings ↗</button>
+    </section>
+    <aside><h3>After the test</h3>Return to your video tab and click Mic or Camera in Duet. Passing a test doesn’t turn on sharing.</aside>
+  </main>
+</body>
+</html>
