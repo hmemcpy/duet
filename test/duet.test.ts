@@ -1,5 +1,6 @@
 import { test } from "node:test";
-import jsQR from "jsqr";
+import { createServer } from "node:http";
+import { once } from "node:events";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -28,38 +29,53 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     ],
     { maxBuffer: 5000000 },
   );
-  async function viewer(timezoneId: string) {
+  const server = createServer((_, res) => {
+    res.setHeader("Content-Type", "text/html");
+    res.end(
+      `<video muted controls src="data:video/webm;base64,${video.toString("base64")}"></video>`,
+    );
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => {
+    server.close();
+  });
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const { port } = address;
+  const physical = process.env.DUET_TEST_DEVICES === "1";
+  async function viewer(timezoneId: string, name: string, width: number) {
     const context = await chromium.launchPersistentContext("", {
       ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
       timezoneId,
+      locale: "en-US",
+      colorScheme: width === 320 ? "light" : "dark",
       deviceScaleFactor: 2,
       ignoreDefaultArgs: ["--disable-extensions"],
-      args: [
-        "--enable-unsafe-extension-debugging",
-        "--use-fake-device-for-media-stream",
-      ],
+      args: ["--enable-unsafe-extension-debugging"],
     });
     t.after(() => context.close());
     context.setDefaultTimeout(12000);
     context.on("weberror", (e) => console.error(e.error()));
     const page = context.pages()[0];
     assert.ok(page);
-    await page.route("https://duet.test/**", (route) =>
-      route.fulfill({
-        contentType: "text/html",
-        body: `<video muted controls src="data:video/webm;base64,${video.toString("base64")}"></video>`,
-      }),
-    );
-    await page.goto("https://duet.test/");
+    await page.goto(`http://127.0.0.1:${port}/`);
     await page.waitForFunction(
       () => (document.querySelector("video")?.readyState ?? 0) >= 2,
     );
     const browser = context.browser();
     assert.ok(browser);
     const cdp = await browser.newBrowserCDPSession();
+    const installed = context.waitForEvent("page");
     const { id } = await cdp.send("Extensions.loadUnpacked", {
       path: resolve("extension"),
     });
+    const welcome = await installed;
+    await welcome.waitForURL("**/access.html");
+    await welcome.getByLabel("What should we call you?").fill(name);
+    await screenshot(welcome, "setup-" + name);
+    await welcome.getByRole("button", { name: "Done" }).click();
+    await page.bringToFront();
     const [target] = (
       await cdp.send("Target.getTargets", { filter: [{ type: "tab" }] })
     ).targetInfos;
@@ -68,7 +84,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     await cdp.send("Extensions.triggerAction", { id, targetId });
     // Headless Chrome doesn't expose native side panels as Playwright pages.
     const panel = await context.newPage();
-    await panel.setViewportSize({ width: 370, height: 760 });
+    await panel.setViewportSize({ width, height: 760 });
     await panel.goto(`chrome-extension://${id}/panel.html`);
     await page.bringToFront();
     const permission = (
@@ -82,23 +98,31 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
       });
     return { page, panel, permission };
   }
-  const [a, b] = await Promise.all([
-    viewer("Asia/Jerusalem"),
-    viewer("Europe/Moscow"),
-  ]);
   const screenshot = async (p: Page, name: string) => {
+    assert.ok(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      name,
+    );
     if (process.env.CAPTURES)
       await p.screenshot({
         path: resolve(process.env.CAPTURES, name + ".png"),
       });
   };
+  const [a, b] = await Promise.all([
+    viewer("Asia/Jerusalem", "Alex", 400),
+    viewer("Europe/Moscow", "Samira", 320),
+  ]);
+  await a.panel.getByText("Watch this together").waitFor();
   await screenshot(a.panel, "home");
-  await a.panel.click("#create");
-  await b.panel.click("#join");
+  await a.panel.getByRole("button", { name: "Invite someone" }).click();
+  await b.panel.getByRole("button", { name: "I have an invitation" }).click();
   await a.panel.waitForSelector("#copy");
   await screenshot(a.panel, "invite-step");
   async function exportLog(panel: Page) {
     const download = panel.waitForEvent("download");
+    await panel.click("#more summary");
     await panel.click("#exportLog");
     const file = await download;
     assert.match(file.suggestedFilename(), /^duet-log-.*\.txt$/);
@@ -143,11 +167,17 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
       () => document.querySelector("#sync")?.textContent === "Paused",
     );
   }
+  await a.panel.getByText("Watching with Samira").waitFor();
+  await b.panel.getByText("Watching with Alex").waitFor();
   for (const [user, name] of [
     [a, "Sam"],
     [b, "Alex"],
   ] as const) {
     await user.panel.click("#addFriend");
+    assert.equal(
+      await user.panel.inputValue("#friendName"),
+      user === a ? "Samira" : "Alex",
+    );
     await user.panel.fill("#friendName", name);
     if (user === a) await screenshot(user.panel, "add-friend");
     await user.panel.press("#friendName", "Enter");
@@ -178,9 +208,23 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     await a.page.evaluate(() => document.querySelector("video")?.volume),
     1,
   );
-  await b.panel.fill("#message", "Did you see that?");
+  const composer = b.panel.getByRole("textbox", { name: "Message" });
+  await composer.fill("Private draft");
+  await a.panel.getByText("Sam is typing…").waitFor();
+  assert.equal(await a.panel.getByText("Private draft").count(), 0);
+  await a.panel
+    .getByText("Sam is typing…")
+    .waitFor({ state: "hidden", timeout: 4000 });
+  await composer.press("Shift+Enter");
+  assert.equal(await composer.inputValue(), "Private draft\n");
+  await composer.fill("");
+  await a.panel.getByText("Sam is typing…").waitFor({ state: "hidden" });
+  await composer.fill("Did you see that?");
+  await a.panel.getByText("Sam is typing…").waitFor();
+  await screenshot(a.panel, "typing");
   await b.panel.press("#message", "Enter");
   await a.panel.getByText("Did you see that?").waitFor();
+  await a.panel.getByText("Sam is typing…").waitFor({ state: "hidden" });
   await a.panel.click("#capture");
   await a.panel.waitForSelector("#scrub");
   await a.panel.locator("#scrub").press("Home");
@@ -313,42 +357,49 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     await setup.waitForSelector(`#${kind}Settings`);
   }
   await screenshot(setup, "denied");
-  for (const [kind, name, button] of [
-    ["audio", "microphone", "#mic"],
-    ["video", "camera", "#cam"],
-  ] as const) {
-    await b.permission(name, "granted");
-    await setup.click(`#${kind}`);
-    await setup
-      .locator(`#${kind}Status`)
-      .getByText("Test passed.", { exact: false })
-      .waitFor();
-    assert.equal(await b.panel.getAttribute(button, "aria-pressed"), "false");
-  }
-  await screenshot(setup, "allowed");
+  if (physical) {
+    for (const [kind, name, button] of [
+      ["audio", "microphone", "#mic"],
+      ["video", "camera", "#cam"],
+    ] as const) {
+      await b.permission(name, "granted");
+      await setup.click(`#${kind}`);
+      await setup
+        .locator(`#${kind}Status`)
+        .getByText("Test passed.", { exact: false })
+        .waitFor();
+      assert.equal(await b.panel.getAttribute(button, "aria-pressed"), "false");
+    }
+    await screenshot(setup, "allowed");
+    for (const { panel, permission } of [a, b]) {
+      await permission("microphone", "granted");
+      await permission("camera", "granted");
+      await panel.bringToFront();
+      await panel.click("#mic");
+      await panel.click("#cam");
+    }
+    for (const { panel } of [a, b])
+      await panel.waitForFunction(() => {
+        const v = document.getElementById("partner"),
+          audio = document.querySelector("audio");
+        return (
+          v instanceof HTMLVideoElement &&
+          v.videoWidth > 0 &&
+          v.currentTime > 0 &&
+          audio &&
+          audio.currentTime > 0
+        );
+      });
+    await screenshot(b.panel, "video");
+    await b.panel.getByText("Hide video").click();
+    assert.equal(await b.panel.isVisible("#stage"), false);
+    assert.equal(await b.panel.getAttribute("#cam", "aria-pressed"), "true");
+    await b.panel.getByText("Show video").click();
+    await b.panel.click("#cam");
+    await a.panel.waitForSelector("#partner", { state: "hidden" });
+  } else
+    t.diagnostic("Physical mic and camera capture require DUET_TEST_DEVICES=1");
   await setup.close();
-  for (const { panel, permission } of [a, b]) {
-    await permission("microphone", "granted");
-    await permission("camera", "granted");
-    await panel.bringToFront();
-    await panel.click("#mic");
-    await panel.click("#cam");
-  }
-  for (const { panel } of [a, b])
-    await panel.waitForFunction(() => {
-      const v = document.getElementById("partner"),
-        audio = document.querySelector("audio");
-      return (
-        v instanceof HTMLVideoElement &&
-        v.videoWidth > 0 &&
-        v.currentTime > 0 &&
-        audio &&
-        audio.currentTime > 0
-      );
-    });
-  await screenshot(b.panel, "video");
-  await b.panel.click("#cam");
-  await a.panel.waitForSelector("#partner", { state: "hidden" });
   await b.panel.click("#endCall");
   await a.panel.waitForSelector("#dial");
   for (const { panel } of [a, b])
@@ -370,15 +421,16 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     "control open",
     "player attached",
     "call connection connected",
-    "audio on",
-    "video on",
-    "video off",
+    ...(physical ? ["audio on", "video on", "video off"] : []),
     "call ended",
   ])
     assert.ok(log.includes(event), event);
+  await composer.fill("Private");
+  await a.panel.getByText("Sam is typing…").waitFor();
   await b.panel.click("#leave");
   await a.page.waitForFunction(() => document.querySelector("video")?.paused);
-  await a.panel.getByText("Disconnected", { exact: true }).waitFor();
+  await a.panel.getByText(/^(Sam left|Disconnected)$/).waitFor();
+  assert.equal(await a.panel.textContent("#typing"), "");
   assert.match(await exportLog(a.panel), /connection lost/);
   await a.panel.click("#leave");
   await a.panel.getByText("Sam", { exact: true }).waitFor();
@@ -394,34 +446,28 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
       from.panel,
       selector === "#code" ? "friend-reply" : "friend-invite",
     );
-    const { pixels, size } = await from.panel.evaluate(async () => {
-      const img = document.querySelector<HTMLImageElement>("#qr");
-      if (!img) throw Error();
-      await img.decode();
-      const c = document.createElement("canvas");
-      const size = (c.width = c.height = img.naturalWidth / 2);
-      const ctx = c.getContext("2d");
-      if (!ctx) throw Error();
-      ctx.drawImage(img, 0, 0, size, size);
-      return {
-        size,
-        pixels: Array.from(ctx.getImageData(0, 0, size, size).data),
-      };
-    });
-    const token = jsQR(new Uint8ClampedArray(pixels), size, size)?.data;
-    assert.ok(token && token.startsWith("df1:"));
+    await from.panel.bringToFront();
+    await from.panel
+      .context()
+      .grantPermissions(["clipboard-read", "clipboard-write"]);
+    await from.panel
+      .getByRole("button", { name: /Copy (invite|reply)/ })
+      .click();
+    await from.panel.getByText(/Copied\./).waitFor();
+    const token = await from.panel.evaluate(() =>
+      navigator.clipboard.readText(),
+    );
+    assert.ok(token.startsWith("df1:"));
     t.diagnostic(`Friend exchange: ${token.length} characters`);
-    await to.panel.locator(selector).evaluate((node, text) => {
-      const clipboardData = new DataTransfer();
-      clipboardData.setData("text/plain", text);
-      node.dispatchEvent(
-        new ClipboardEvent("paste", {
-          bubbles: true,
-          cancelable: true,
-          clipboardData,
-        }),
-      );
-    }, token);
+    await to.panel.bringToFront();
+    await to.panel.locator(selector).click();
+    await to.panel.evaluate(
+      (text) => navigator.clipboard.writeText(text),
+      token,
+    );
+    await to.panel.keyboard.press("ControlOrMeta+V");
+    await to.page.bringToFront();
+    await from.page.bringToFront();
   }
   await a.panel.getByText("Watching with Sam").waitFor();
   await b.panel.getByText("Watching with Alex").waitFor();

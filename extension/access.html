@@ -1,27 +1,115 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>Device access · Duet</title>
-  <link rel="stylesheet" href="panel.css">
-  <script defer src="access.js"></script>
-</head>
-<body>
-  <main>
-    <strong>Duet</strong>
-    <h1>Set up voice and video</h1>
-    <p>Test only what you want to use. Each test briefly turns on one device, then stops it. Nothing is recorded or sent to your partner.</p>
-    <section>
-      <button id="audio" class="primary">Test microphone</button>
-      <small id="audioStatus" role="status"></small>
-      <button id="audioSettings" class="link" hidden>Open Chrome microphone settings ↗</button>
-    </section>
-    <section>
-      <button id="video">Test camera</button>
-      <small id="videoStatus" role="status"></small>
-      <button id="videoSettings" class="link" hidden>Open Chrome camera settings ↗</button>
-    </section>
-    <aside><h3>After the test</h3>Return to your video tab and click Mic or Camera in Duet. Passing a test doesn’t turn on sharing.</aside>
-  </main>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>Duet</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script defer src="access.js"></script>
+  </head>
+  <body class="options" hidden>
+    <header>
+      <strong><img src="mark.svg" alt="" />Duet</strong
+      ><select id="language" aria-label="Language / Язык">
+        <option value="" data-ru="Язык браузера">Browser language</option>
+        <option value="en">English</option>
+        <option value="ru">Русский</option>
+      </select>
+    </header>
+    <main>
+      <form id="profile">
+        <h1>
+          <label for="name" data-ru="Как вас зовут?"
+            >What should we call you?</label
+          >
+        </h1>
+        <p data-ru="Это имя увидит только собеседник. Аккаунт не нужен.">
+          Only the person you watch with sees this name. No account needed.
+        </p>
+        <div class="row">
+          <input
+            id="name"
+            required
+            maxlength="32"
+            placeholder="Your name"
+            data-ru="Ваше имя"
+            autocomplete="nickname"
+          /><button class="primary" data-ru="Сохранить">Save name</button>
+        </div>
+        <small id="saved" role="status"></small>
+      </form>
+      <h2 data-ru="Разрешения · по желанию">Optional access</h2>
+      <section>
+        <div class="row">
+          <h3 data-ru="Сайты">Websites</h3>
+          <button id="sites"></button>
+        </div>
+        <p
+          data-ru="Duet сможет находить видео и синхронизировать их. Можно просто нажимать значок Duet на нужной вкладке."
+        >
+          Let Duet find and sync videos across sites. Or just click the Duet
+          icon on a video tab when you need it.
+        </p>
+        <small id="siteStatus" role="status"></small>
+        <label
+          ><input type="checkbox" id="floating" />
+          <span data-ru="Показывать «Смотреть вместе» на видео"
+            >Show “Watch together” on videos</span
+          ></label
+        >
+        <button
+          class="link"
+          id="restore"
+          hidden
+          data-ru="Показать на скрытых сайтах"
+        >
+          Restore hidden sites
+        </button>
+      </section>
+      <section>
+        <div class="row">
+          <h3 data-ru="Микрофон">Microphone</h3>
+          <button id="audio" data-ru="Проверить микрофон">
+            Test microphone
+          </button>
+        </div>
+        <p data-ru="Разговаривайте во время просмотра.">
+          Talk while you watch.
+        </p>
+        <small id="audioStatus" role="status"></small
+        ><button
+          id="audioSettings"
+          class="link"
+          hidden
+          data-ru="Настройки микрофона в Chrome ↗"
+        >
+          Open Chrome microphone settings ↗
+        </button>
+      </section>
+      <section>
+        <div class="row">
+          <h3 data-ru="Камера">Camera</h3>
+          <button id="video" data-ru="Проверить камеру">Test camera</button>
+        </div>
+        <p data-ru="Смотрите на реакцию друг друга.">
+          See each other’s reactions.
+        </p>
+        <small id="videoStatus" role="status"></small
+        ><button
+          id="videoSettings"
+          class="link"
+          hidden
+          data-ru="Настройки камеры в Chrome ↗"
+        >
+          Open Chrome camera settings ↗
+        </button>
+      </section>
+      <p
+        data-ru="Проверка сразу отключает устройство. До вашего согласия в звонке звук и видео не передаются."
+      >
+        Tests stop immediately. Nothing is shared until you switch on a device
+        during a call.
+      </p>
+      <button id="done" class="primary" data-ru="Готово">Done</button>
+    </main>
+  </body>
 </html>

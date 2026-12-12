@@ -1,12 +1,12 @@
-import { Option, Schema as S } from "effect";
+import { Effect, Option, Schema as S } from "effect";
 
-import { Contribution } from "./protocol";
-const FriendSchema = S.Struct({
-  name: S.String.check(S.isTrimmed(), S.isMinLength(1), S.isMaxLength(32)),
+import { Contribution, DisplayName } from "./protocol";
+const Friend = S.Struct({
+  name: DisplayName,
   secret: Contribution,
 });
-export type Friend = typeof FriendSchema.Type;
-const parse = S.decodeUnknownOption(S.fromJsonString(FriendSchema));
+export interface Friend extends S.Schema.Type<typeof Friend> {}
+const parse = S.decodeUnknownOption(S.fromJsonString(Friend));
 const prefix = "duet.friend.";
 const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const decode = (text: string) =>
@@ -19,13 +19,30 @@ const digest = async (text: string) =>
 export function contribution() {
   return encode(crypto.getRandomValues(new Uint8Array(32)));
 }
-export async function remember(name: string, host: string, guest: string) {
-  const secret = await digest(`duet-friend-v1:${host}:${guest}`);
-  const id = (await digest(secret)).slice(0, 12);
-  const friend = S.decodeUnknownSync(FriendSchema)({ name, secret });
-  localStorage.setItem(prefix + id, JSON.stringify(friend));
+class FriendWriteError extends S.TaggedError<FriendWriteError>()(
+  "FriendWriteError",
+  {},
+) {}
+export const remember = Effect.fn("Friends.remember")(function* (
+  name: DisplayName,
+  host: string,
+  guest: string,
+) {
+  const secret = yield* Effect.tryPromise({
+    try: () => digest(`duet-friend-v1:${host}:${guest}`),
+    catch: () => new FriendWriteError(),
+  });
+  const id = (yield* Effect.tryPromise({
+    try: () => digest(secret),
+    catch: () => new FriendWriteError(),
+  })).slice(0, 12);
+  const friend = yield* Friend.makeEffect({ name, secret });
+  yield* Effect.try({
+    try: () => localStorage.setItem(prefix + id, JSON.stringify(friend)),
+    catch: () => new FriendWriteError(),
+  });
   return { id, ...friend };
-}
+});
 export function friends() {
   return Object.keys(localStorage)
     .filter((k) => k.startsWith(prefix))

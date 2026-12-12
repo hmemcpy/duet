@@ -2,6 +2,7 @@ import { element as $, field } from "./dom";
 import type { Call, Device } from "./protocol";
 import { Effect, Result } from "effect";
 import { acquire } from "./device";
+import { t } from "./language";
 import { observe, record } from "./diagnostics";
 
 interface Ring {
@@ -21,6 +22,7 @@ export function setupCalls(
   send: (message: Call) => void,
   host: boolean,
   iceServers: RTCIceServer[],
+  peerName: () => string,
 ) {
   const devices = {
     audio: field("mic", HTMLButtonElement),
@@ -39,36 +41,50 @@ export function setupCalls(
     $("callError").textContent = text;
     $("callError").hidden = !text;
   };
+  let collapsed = false;
+  $("collapse").onclick = () => {
+    collapsed = !collapsed;
+    draw();
+  };
   function draw() {
     const state = call?.state || "idle";
     $("call").hidden = !supported;
     $("dial").hidden = state !== "idle";
     $("answer").hidden = $("decline").hidden = state !== "incoming";
     $("endCall").hidden = state === "idle" || state === "incoming";
-    $("endCall").textContent = state === "outgoing" ? "Cancel" : "End call";
+    $("endCall").textContent =
+      state === "outgoing" ? t("Cancel", "Отмена") : t("End call", "Завершить");
     $("devices").hidden = state !== "live";
     $("callState").textContent = {
-      idle: "Voice & video",
-      incoming: "Your partner is calling",
-      outgoing: "Calling your partner…",
-      connecting: "Connecting call…",
-      live: "In call",
+      idle: t("Voice & video", "Звук и видео"),
+      incoming: t(`${peerName()} is calling`, `${peerName()} звонит`),
+      outgoing: t(`Calling ${peerName()}…`, `Вызов: ${peerName()}…`),
+      connecting: t("Connecting call…", "Соединение…"),
+      live: t("In call", "Разговор"),
     }[state];
     const active = call && "pc" in call ? call : null;
+    const flag = (on?: boolean) => (on ? t("on", "вкл.") : t("off", "выкл."));
     $("callHint").textContent =
       call?.state === "live"
-        ? `Partner: mic ${call.remote.audio ? "on" : "off"} · camera ${call.remote.video ? "on" : "off"}`
-        : "Your mic and camera stay off until you turn them on.";
+        ? `${peerName()}: ${t("mic", "микрофон")} ${flag(call.remote.audio)} · ${t("camera", "камера")} ${flag(call.remote.video)}`
+        : t(
+            "Mic and camera start off.",
+            "Микрофон и камера по умолчанию выключены.",
+          );
     for (const kind of kinds) {
       const button = devices[kind];
       const on = !!active?.tracks[kind];
       button.disabled = !!active?.busy[kind];
-      button.textContent = `${kind === "audio" ? "Mic" : "Camera"} ${button.disabled ? "…" : on ? "on" : "off"}`;
+      button.textContent = `${kind === "audio" ? t("Mic", "Микрофон") : t("Camera", "Камера")} ${button.disabled ? "…" : flag(on)}`;
       button.setAttribute("aria-pressed", String(on));
     }
     self.hidden = !active?.tracks.video;
     partner.hidden = !active?.remote.video;
-    $("stage").hidden = $("self").hidden && $("partner").hidden;
+    $("collapse").hidden = self.hidden && partner.hidden;
+    $("collapse").textContent = collapsed
+      ? t("Show video", "Показать видео")
+      : t("Hide video", "Скрыть видео");
+    $("stage").hidden = $("collapse").hidden || collapsed;
   }
   function end(message = "", tell = true) {
     if (!call) return;
@@ -76,6 +92,7 @@ export function setupCalls(
     clearTimeout(timer);
     const old = call;
     call = null;
+    collapsed = false;
     if ("pc" in old) {
       for (const track of Object.values(old.tracks)) track.stop();
       old.pc.close();
@@ -91,7 +108,7 @@ export function setupCalls(
     record(state);
     timer = setTimeout(() => {
       record("ring timeout");
-      end("Call timed out. Try again.");
+      end(t("Call timed out. Try again.", "Нет ответа. Повторите звонок."));
     }, 30000);
     error("");
     draw();
@@ -110,7 +127,12 @@ export function setupCalls(
     clearTimeout(timer);
     timer = setTimeout(() => {
       record("connection timeout");
-      end("No direct call route. You can keep chatting.");
+      end(
+        t(
+          "Call unavailable. You can keep chatting.",
+          "Звонок недоступен. Чат работает.",
+        ),
+      );
     }, 20000);
     const pc = new RTCPeerConnection({
       iceServers,
@@ -150,7 +172,7 @@ export function setupCalls(
       } else if (
         ["failed", "disconnected", "closed"].includes(pc.connectionState)
       )
-        end("Call disconnected.");
+        end(t("Call disconnected.", "Звонок прерван."));
     };
     pc.ontrack = ({ track }) => {
       if (call !== c) return;
@@ -182,7 +204,9 @@ export function setupCalls(
     if (!c || c.id !== m.id) return;
     if (m.event === "end")
       return end(
-        c.state === "outgoing" ? "Call declined or cancelled." : "",
+        c.state === "outgoing"
+          ? t("Call declined or cancelled.", "Звонок отклонён или отменён.")
+          : "",
         false,
       );
     try {
@@ -237,7 +261,12 @@ export function setupCalls(
     } catch {
       if (call === c) {
         record("negotiation failed");
-        end("Could not connect the call. Try again.");
+        end(
+          t(
+            "Could not connect the call. Try again.",
+            "Не удалось дозвониться. Повторите.",
+          ),
+        );
       }
     }
   }
@@ -251,7 +280,10 @@ export function setupCalls(
       .getTransceivers()
       .find((t) => t.receiver.track.kind === kind)?.sender;
     const name = kind === "audio" ? "Microphone" : "Camera";
-    const unavailable = `${name} unavailable. Check your device and try again.`;
+    const unavailable = t(
+      `${name} unavailable. Check your device and try again.`,
+      "Устройство недоступно. Проверьте его и повторите.",
+    );
     let track: MediaStreamTrack | undefined;
     try {
       if (!sender) throw Error("No sender");
@@ -271,7 +303,10 @@ export function setupCalls(
           if (call === c)
             error(
               result.failure.blocked
-                ? `${name} blocked. Set up access in a new tab, then retry here.`
+                ? t(
+                    `${name} blocked. Set up access in a new tab, then retry here.`,
+                    "Нет доступа. Настройте разрешения в новой вкладке и повторите.",
+                  )
                 : unavailable,
               result.failure.blocked,
             );
@@ -322,6 +357,7 @@ export function setupCalls(
   window.addEventListener("pagehide", () => end("", false), { once: true });
   send({ type: "call", event: "hello" });
   return {
+    draw,
     receive,
     close() {
       supported = false;

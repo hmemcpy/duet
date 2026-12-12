@@ -1,5 +1,13 @@
 import { Schema as S } from "effect";
 export const Contribution = S.String.check(S.isPattern(/^[A-Za-z0-9+/]{43}=$/));
+export const DisplayName = S.String.check(
+  S.isTrimmed(),
+  S.isMinLength(1),
+  S.isMaxLength(32),
+  S.isPattern(/^[^\p{Cc}\p{Cs}\u2028-\u202e\u2066-\u2069]+$/u),
+  S.makeFilter((s) => /[\p{L}\p{N}\p{P}\p{S}]/u.test(s)),
+).pipe(S.brand("DisplayName"));
+export type DisplayName = typeof DisplayName.Type;
 
 const seconds = S.Finite.check(S.isGreaterThanOrEqualTo(0));
 const instant = S.Finite.check(S.isGreaterThanOrEqualTo(0));
@@ -75,6 +83,9 @@ const Call = S.Union([
 ]);
 export type Call = typeof Call.Type;
 const Control = S.Union([
+  S.Struct({ type: S.Literal("profile"), name: DisplayName }),
+  S.Struct({ type: S.Literal("typing"), active: S.Boolean }),
+  S.Struct({ type: S.Literal("leave") }),
   S.Struct({ type: S.Literal("friend"), contribution: Contribution }),
   S.Struct({ type: S.Literal("friendsAvailable") }),
   Call,

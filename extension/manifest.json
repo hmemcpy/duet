@@ -5,7 +5,13 @@
   "version": "0.3.0",
   "options_page": "access.html",
   "minimum_chrome_version": "116",
-  "permissions": ["sidePanel", "activeTab", "scripting", "webNavigation"],
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "scripting",
+    "webNavigation",
+    "storage"
+  ],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "action": { "default_title": "Open Duet on this video" },
   "background": { "service_worker": "worker.js" },

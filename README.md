@@ -6,7 +6,9 @@ browsers** over an encrypted WebRTC data channel. The video itself never
 leaves your machine: each person streams it from the source, with their own
 account, audio language, quality, and volume.
 
-No accounts. No server. No relay.
+No Duet account, pairing server or relay.
+
+![Alex invites a friend, waits for a reply and calls while watching together](docs/watch.png)
 
 ## Install
 
@@ -15,14 +17,16 @@ No accounts. No server. No relay.
 3. Choose the folder containing `manifest.json`: `Duet` from the install ZIP or `extension` from the build. Keep that folder in place.
 4. Repeat on your partner's browser.
 
+Choose the name your friend will see, then click **Done**. You can change it in **Settings**. Duet follows your browser language or lets you choose English or Russian.
+
+![Duet asks for a name and offers separate website, microphone and camera controls](docs/settings.png)
+
 ## Watch together
 
-1. Both of you open the same video page.
-2. One clicks the Duet toolbar icon, then **Create an invite** and **Copy invite**. Choose **Show QR code** for the image instead.
-3. Send it to your partner over Telegram or any private channel. They press
-   **Join with a code**, scan or paste your code, and send their reply back.
-4. You paste their reply. When the panel shows **Direct • 2 online**, press
-   play on either screen.
+1. Both of you open the same video and click Duet in Chrome. If you allowed website access, you can also click **Watch together** on a supported video. Use × to hide that button on this site or turn it off in Settings.
+2. Choose **Invite someone**, then **Copy invite**. Send it in a private chat. Keep the panel open.
+3. Your friend chooses **I have an invitation**, pastes the invite, creates a reply and sends it back. Either of you can use a QR image instead of text.
+4. Paste their reply and choose **Watch together**. Either of you can press play. **Leave** or close the panel to end the session.
 
 The connection is point-to-point. If a network or VPN blocks WebRTC, pairing
 fails loudly — Duet never falls back to a relay that could carry your traffic.
@@ -55,7 +59,8 @@ stay personal — changing them never interrupts your partner.
   both players at that exact moment of the film.
 - **Keep last 15 seconds of stills** builds a local, on-device filmstrip of
   recent frames — scrub back to the moment you missed without rewinding.
-- Connection line shows round-trip latency and playback drift.
+- Press Enter to send, Shift+Enter for a new line, or **React** for a quick response. Your friend can see when you're typing, never your draft.
+- Open **•••** for timing details and a local log export.
 
 Videos that use DRM or forbid canvas access can't be captured; Duet tells you
 instead of sharing a black frame.
@@ -66,7 +71,11 @@ instead of sharing a black frame.
 - `src/pair.ts` handles QR codes and limits pairing to data channels. `src/calls.ts` negotiates a separate WebRTC connection after acceptance.
 - `src/panel.ts`, `src/player.ts`, `src/access.ts` and `src/worker.ts` build into the scripts Chrome loads from `extension/`.
 
-`npm run check` runs strict TypeScript checks. For `npm test`, install FFmpeg and set `CHROME` to the path of a recent Chrome executable. Tests cover malformed input and two isolated Chrome profiles using a generated video, fake media devices and controlled permission denials and grants. They open the panel HTML in a tab and do not test native prompts or the browser's side panel frame.
+See [design and protocol notes](docs/design.md) for the interaction rules and compatibility details.
+
+`npm run check` runs strict TypeScript checks. For `npm test`, install FFmpeg and set `CHROME` to Chrome for Testing. The journey uses two isolated profiles, a local video, real WebRTC and browser permission controls. It opens the panel HTML in tabs. Set `DUET_TEST_DEVICES=1` only on a machine where you want the test to use a real microphone and camera.
+
+After building, run `npx tsx --test test/discovery.ts` on a desktop. Approve website access in the temporary Chrome window. The test adds, removes and resizes videos, hides and restores the button, then revokes access. To check the native panel yourself, click **Watch together** on a video before revoking access.
 
 ## Device access
 

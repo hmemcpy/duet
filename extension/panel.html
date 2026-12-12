@@ -1,70 +1,283 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Duet</title><link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="calls.css"><script defer src="panel.js"></script>
-</head>
-<body>
-  <header><strong><svg viewBox="0 0 36 32"><path fill="#ac95ff" d="M4 4Q4 0 8 2L28 14Q31 16 28 18L8 30Q4 32 4 28Z"/><path fill="#71ead0" d="M16 7Q16 4 19 6L34 15Q36 16 34 17L19 26Q16 28 16 25Z"/></svg>Duet</strong><span id="status">Offline</span></header>
-  <button id="exportLog" class="link" title="Download the last 500 connection events before leaving or starting over">Export log</button>
-  <main id="setup">
-    <section id="intro">
-      <section id="friends" hidden><h3>Friends</h3><div id="people"></div><small>Paste a friend’s invite to prepare your reply.</small><textarea id="returnCode" rows="1" aria-label="Friend invite" placeholder="Paste friend invite"></textarea></section>
-      <img src="night.svg" alt="Two cats watching the moon rise over a lake">
-      <h1>Movie night for two</h1>
-      <p>Open the same video on both screens. Either of you can play, pause or skip ahead.</p>
-      <button id="create" class="primary">Create an invite <b>→</b></button>
-      <button id="join">Join with a code</button>
-      <aside><h3>Just the two of you</h3>Playback controls and chat travel directly between browsers. Your video, audio language and quality stay on your device.</aside>
-    </section>
-    <section id="pair" hidden>
-      <button id="back" class="link">← Start over</button>
-      <h1 id="step"></h1><p id="hint"></p>
-      <div id="out" hidden>
-        <div class="row"><button id="copy">Copy code</button><button id="save">Save QR</button></div>
-        <small id="privacyHint">Share privately. Codes can include your network address.</small>
-        <details id="qrDetails"><summary>Show QR code</summary><img id="qr" alt="Connection QR code"></details>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Duet</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script defer src="panel.js"></script>
+  </head>
+  <body hidden>
+    <header>
+      <strong><img src="mark.svg" alt="" />Duet</strong>
+      <button id="settings" class="link" data-ru="Настройки">Settings</button>
+      <details id="more">
+        <summary aria-label="More" data-ru="Ещё">•••</summary>
+        <div>
+          <small id="metrics"></small
+          ><button id="exportLog" data-ru="Скачать журнал">Export log</button>
+        </div>
+      </details>
+    </header>
+    <main id="setup">
+      <section id="welcome">
+        <h1 data-ru="Как вас зовут?">What should we call you?</h1>
+        <p
+          data-ru="Выберите имя для просмотра вдвоём. Камера и микрофон не обязательны."
+        >
+          Choose a name for watching together. Camera and microphone are
+          optional.
+        </p>
+        <button id="configure" class="primary" data-ru="Настроить Duet ↗">
+          Set up Duet ↗
+        </button>
+      </section>
+      <section id="intro" hidden>
+        <small id="identity"></small>
+        <h1 id="title" data-ru="Откройте видео">Open a video</h1>
+        <p
+          id="context"
+          data-ru="Нажмите значок Duet на вкладке с видео. Пригласить друга можно уже сейчас."
+        >
+          Click the Duet icon on your video tab. You can still invite a friend
+          now.
+        </p>
+        <section id="friends" hidden>
+          <h3 data-ru="Друзья">Friends</h3>
+          <div id="people"></div>
+        </section>
+        <button id="create" class="primary" data-ru="Пригласить друга">
+          Invite someone
+        </button>
+        <button id="join" data-ru="У меня есть приглашение">
+          I have an invitation
+        </button>
+        <textarea
+          id="returnCode"
+          hidden
+          rows="1"
+          data-ru="Вставьте приглашение друга"
+          aria-label="Friend invite"
+          placeholder="Paste a friend’s invite"
+        ></textarea>
+        <aside data-ru="Закроете панель — совместный просмотр закончится.">
+          Keep the panel open while watching. Closing it ends your time
+          together.
+        </aside>
+      </section>
+      <section id="pair" hidden>
+        <button id="back" class="link" data-ru="← Начать заново">
+          ← Start over
+        </button>
+        <div role="status">
+          <h1 id="step"></h1>
+          <p id="hint"></p>
+        </div>
+        <div id="out" hidden>
+          <button id="copy" class="primary"></button>
+          <small
+            id="privacyHint"
+            data-ru="Отправляйте лично: в приглашении и ответе может быть ваш IP-адрес."
+            >Share privately. Invitations and replies can include your IP
+            address.</small
+          >
+          <details id="qrDetails">
+            <summary data-ru="Показать QR-код">Show QR code</summary>
+            <img id="qr" alt="QR" /><button
+              id="save"
+              data-ru="Сохранить QR-код"
+            >
+              Save QR
+            </button>
+          </details>
+          <h3 id="waiting" role="status"></h3>
+        </div>
+        <form id="input" hidden>
+          <textarea
+            id="code"
+            rows="2"
+            spellcheck="false"
+            placeholder="Paste invitation or QR image"
+            aria-label="Invitation"
+            data-ru="Вставьте приглашение или QR-код"
+          ></textarea>
+          <label class="file"
+            ><span data-ru="Загрузить QR-код">Choose a QR image</span
+            ><input type="file" id="file" accept="image/*"
+          /></label>
+          <button id="accept" data-ru="Создать ответ">Create reply</button>
+        </form>
+      </section>
+    </main>
+    <section id="room" hidden>
+      <div id="bar">
+        <div class="row">
+          <h2 id="status" role="status"></h2>
+          <button class="link" id="leave" data-ru="Выйти">Leave</button>
+        </div>
+        <div class="row">
+          <span id="sync" role="status" data-ru="Откройте видео"
+            >Choose your video</span
+          ><button id="play" class="link" hidden></button>
+        </div>
+        <button id="attach" data-ru="Смотреть эту вкладку">Use this tab</button>
+        <div id="player-access"></div>
+        <div id="friendBar" hidden>
+          <button id="addFriend" class="link" data-ru="+ Добавить в друзья">
+            + Add friend
+          </button>
+          <form id="friendForm" hidden>
+            <small data-ru="Имя только для вас. Сохранить должны оба."
+              >Only you see this nickname. You both need to save.</small
+            >
+            <div class="row">
+              <input
+                required
+                maxlength="32"
+                id="friendName"
+                placeholder="Local nickname"
+                aria-label="Friend name"
+                data-ru="Имя на этом устройстве"
+              /><button class="link" data-ru="Сохранить">Save</button
+              ><button
+                class="link"
+                type="button"
+                id="cancelFriend"
+                data-ru="Отмена"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+          <small id="friendStatus" role="status" hidden></small>
+        </div>
+        <section id="call" hidden>
+          <div class="row">
+            <h3 id="callState" aria-live="polite"></h3>
+            <button class="link" id="endCall" hidden></button
+            ><button id="dial" data-ru="Позвонить">Start call</button>
+          </div>
+          <small id="callHint"></small
+          ><button class="link" id="collapse" hidden></button>
+          <div id="stage" hidden>
+            <video id="partner" muted playsinline autoplay></video
+            ><video id="self" muted playsinline autoplay></video>
+          </div>
+          <audio id="sound" autoplay></audio>
+          <button id="hear" hidden data-ru="Включить звук">Play audio</button>
+          <div class="row">
+            <button id="answer" class="primary" hidden data-ru="Ответить">
+              Join call</button
+            ><button id="decline" hidden data-ru="Отклонить">Decline</button>
+          </div>
+          <div class="row" id="devices" hidden>
+            <button id="mic" aria-pressed="false"></button
+            ><button id="cam" aria-pressed="false"></button>
+          </div>
+          <small role="alert" id="callError" hidden></small
+          ><button
+            id="fixAccess"
+            class="link"
+            hidden
+            data-ru="Разрешения устройств ↗"
+          >
+            Set up device access ↗
+          </button>
+        </section>
       </div>
-      <form id="input" hidden>
-        <textarea id="code" placeholder="Paste a code or QR image" aria-label="Connection code"></textarea>
-        <label>Choose a QR image<input type="file" id="file" accept="image/*"></label>
-        <button id="accept" class="primary">Create reply</button>
+      <div id="log" role="log">
+        <p
+          data-ru="Чат только для вас двоих. Закрытие панели завершит просмотр."
+        >
+          Just the two of you. Closing the panel ends your watch.
+        </p>
+      </div>
+      <button
+        id="latest"
+        class="link"
+        hidden
+        data-ru="К последним сообщениям ↓"
+      >
+        Latest messages ↓
+      </button>
+      <small id="typing" role="status"></small>
+      <form id="composer">
+        <div id="preview" hidden>
+          <canvas
+            id="frame"
+            aria-label="Drag to draw on this frame"
+            data-ru="Рисуйте на кадре"
+          ></canvas>
+          <input
+            type="range"
+            id="scrub"
+            min="0"
+            aria-label="Recent frames"
+            data-ru="Последние кадры"
+          />
+          <div class="row">
+            <small id="stamp"></small
+            ><button
+              type="button"
+              class="link"
+              id="saveFrame"
+              data-ru="Сохранить"
+            >
+              Save image</button
+            ><button type="button" class="link" id="discard" data-ru="Убрать">
+              Remove
+            </button>
+          </div>
+        </div>
+        <div class="row">
+          <div id="controls" hidden>
+            <button
+              type="button"
+              id="quickSend"
+              class="link"
+              data-ru="Отправить кадр"
+            >
+              Capture &amp; send</button
+            ><button type="button" id="capture" class="link" data-ru="Просмотр">
+              Preview
+            </button>
+          </div>
+          <button
+            id="react"
+            type="button"
+            class="link"
+            aria-expanded="false"
+            data-ru="Реакции"
+          >
+            React
+          </button>
+        </div>
+        <div class="row" id="reactions" hidden>
+          <button type="button">❤️</button><button type="button">😂</button
+          ><button type="button">😮</button><button type="button">👏</button>
+        </div>
+        <div class="row">
+          <textarea
+            rows="1"
+            id="message"
+            placeholder="Write a message…"
+            aria-label="Message"
+            maxlength="1500"
+            autocomplete="off"
+            data-ru="Сообщение…"
+          ></textarea
+          ><button class="primary" aria-label="Send" data-ru="Отправить">
+            ↑
+          </button>
+        </div>
+        <label id="film"
+          ><input type="checkbox" id="history" />
+          <span data-ru="Хранить кадры за 15 секунд у себя"
+            >Keep last 15 seconds of stills locally</span
+          ></label
+        >
       </form>
     </section>
-  </main>
-  <section id="room" hidden>
-    <div id="bar"><div class="row"><h3 id="sync">Choose your video</h3><button class="link" id="leave">Leave</button></div>
-      <div id="friendBar" hidden>
-        <button id="addFriend" class="link">+ Add friend</button>
-        <form id="friendForm" hidden class="row"><input required maxlength="32" id="friendName" placeholder="Name on this device" aria-label="Friend name"><button class="link">Save</button><button class="link" type="button" id="cancelFriend">Cancel</button></form>
-        <small id="friendStatus" role="status" hidden></small>
-      </div>
-      <small id="metrics"></small>
-      <button id="attach">Sync this tab</button>
-      <div id="player-access"></div>
-      <div id="controls" hidden><div class="row"><button id="play">Play</button><button id="quickSend" class="primary">Capture &amp; send</button><button id="capture" title="Preview, draw or save privately">Preview</button></div>
-      <label><input type="checkbox" id="history"> Keep last 15 seconds of stills locally</label></div>
-    </div>
-    <section id="call" hidden aria-label="Voice and video">
-      <div class="row"><h3 id="callState" aria-live="polite">Voice &amp; video</h3><button class="link" id="endCall" hidden>End call</button></div>
-      <small id="callHint">Your mic and camera stay off until you turn them on.</small>
-      <div id="stage" hidden><video id="partner" muted playsinline autoplay></video><video id="self" muted playsinline autoplay></video></div>
-      <audio id="sound" autoplay></audio>
-      <button id="hear" hidden>Play partner audio</button>
-      <div class="row"><button id="dial">Start call</button><button id="answer" class="primary" hidden>Join call</button><button id="decline" hidden>Decline</button></div>
-      <div class="row" id="devices" hidden><button id="mic" aria-pressed="false">Mic off</button><button id="cam" aria-pressed="false">Camera off</button></div>
-      <small role="alert" id="callError" hidden></small>
-      <button id="fixAccess" class="link" hidden>Set up device access ↗</button>
-    </section>
-    <div id="log" role="log"><p>Only you two can see this chat. Closing the panel ends your session.</p></div>
-    <form id="composer">
-      <div id="preview" hidden><canvas id="frame" aria-label="Drag to draw on this frame"></canvas>
-        <input type="range" id="scrub" min="0" aria-label="Recent frames">
-        <div class="row"><small id="stamp"></small><button type="button" class="link" id="saveFrame">Save image</button><button type="button" class="link" id="discard">Remove</button></div>
-      </div>
-      <div class="row" id="reactions"><button type="button">❤️</button><button type="button">😂</button><button type="button">😮</button><button type="button">👏</button></div>
-      <div class="row"><input id="message" placeholder="Write a message…" aria-label="Message" maxlength="1500" autocomplete="off"><button class="primary" aria-label="Send">↑</button></div>
-    </form>
-  </section>
-  <div role="alert" id="notice" hidden></div>
-</body></html>
+    <div role="alert" id="notice" hidden></div>
+  </body>
+</html>

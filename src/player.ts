@@ -1,4 +1,4 @@
-import { Option } from "effect";
+import { Effect, Option, Schedule } from "effect";
 import {
   parseCommand,
   type Frame,
@@ -6,6 +6,7 @@ import {
   type Sample,
 } from "./protocol";
 import { chatImage, context2d } from "./dom";
+import { findVideo } from "./video";
 function attachPlayer(video: HTMLVideoElement) {
   const port = chrome.runtime.connect({ name: "player" });
   const post = (event: PlayerEvent) => port.postMessage(event);
@@ -123,17 +124,15 @@ function attachPlayer(video: HTMLVideoElement) {
       }
     }
   });
-  const timer = setInterval(status, 250);
+  Effect.runFork(
+    Effect.sync(status).pipe(Effect.repeat(Schedule.spaced(250))),
+    { signal: abort.signal },
+  );
   port.onDisconnect.addListener(() => {
     abort.abort();
-    clearInterval(timer);
     video.playbackRate = initialRate;
     frames = [];
   });
-  status();
 }
-const area = (v: HTMLVideoElement) => v.clientWidth * v.clientHeight;
-const video = [...document.querySelectorAll("video")]
-  .filter((v) => v.readyState && area(v) && Number.isFinite(v.duration))
-  .sort((a, b) => area(b) - area(a))[0];
+const video = document.querySelectorAll("video")[findVideo().index];
 if (video) attachPlayer(video);

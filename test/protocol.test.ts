@@ -6,7 +6,11 @@ import { pack, readCode } from "../src/pair";
 import { contribution, openInvite, seal } from "../src/friends";
 
 test("friend replies are locked to one offer and one friend", async () => {
-  const friend = { name: "Sam", id: "abcdefghijkl", secret: contribution() };
+  const friend = {
+    name: DisplayName.make("Sam"),
+    id: "abcdefghijkl",
+    secret: contribution(),
+  };
   const raw = "duet1:offer:" + btoa("test");
   const invite = await seal(friend, raw);
   assert.equal((await openInvite(invite, [friend])).code, raw);
@@ -23,11 +27,43 @@ test("friend replies are locked to one offer and one friend", async () => {
   await assert.rejects(openInvite(reply, [friend]));
 });
 import {
+  DisplayName,
   parseChat,
   parseCommand,
   parseControl,
   parsePlayerEvent,
 } from "../src/protocol";
+
+test("profiles and typing extend the existing control channel without changing older messages", () => {
+  const decode = (value: unknown) =>
+    Option.getOrNull(parseControl(JSON.stringify(value)));
+  for (const name of ["Саша", "a".repeat(32), "<Alex>"])
+    assert.deepEqual(decode({ type: "profile", name }), {
+      type: "profile",
+      name,
+    });
+  for (const name of [
+    "",
+    null,
+    " Bob",
+    "a".repeat(33),
+    "\u200b",
+    "a\nb",
+    "x\u202ey",
+  ])
+    assert.equal(decode({ type: "profile", name }), null);
+  assert.equal(decode({ type: "typing", active: "true" }), null);
+  assert.deepEqual(
+    decode({ type: "typing", active: false, draft: "private" }),
+    { type: "typing", active: false },
+  );
+  for (const message of [
+    { type: "friendsAvailable" },
+    { type: "ready", ready: true },
+    { type: "call", event: "hello" },
+  ])
+    assert.deepEqual(decode(message), message);
+});
 
 test("only typed, bounded messages reach chat and playback", () => {
   for (const raw of [
