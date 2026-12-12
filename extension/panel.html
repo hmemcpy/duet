@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Duet</title><link rel="stylesheet" href="panel.css"><script defer src="panel.js"></script>
+</head>
+<body>
+  <header><strong><svg viewBox="0 0 36 32"><path fill="#ac95ff" d="M4 4Q4 0 8 2L28 14Q31 16 28 18L8 30Q4 32 4 28Z"/><path fill="#71ead0" d="M16 7Q16 4 19 6L34 15Q36 16 34 17L19 26Q16 28 16 25Z"/></svg>Duet</strong><span id="status">Offline</span></header>
+  <main id="setup">
+    <section id="intro">
+      <img src="night.svg" alt="Two cats watching the moon rise over a lake">
+      <h1>Movie night for two</h1>
+      <p>Open the same video on both screens. Either of you can play, pause or skip ahead.</p>
+      <button id="create" class="primary">Create an invite <b>→</b></button>
+      <button id="join">Join with a code</button>
+      <aside><h3>Just the two of you</h3>Playback controls and chat travel directly between browsers. Your video, audio language and quality stay on your device.</aside>
+    </section>
+    <section id="pair" hidden>
+      <button id="back" class="link">← Start over</button>
+      <h1 id="step"></h1><p id="hint"></p>
+      <div id="out" hidden>
+        <img id="qr" alt="Connection QR code">
+        <div class="row"><button id="copy">Copy code</button><button id="save">Save QR</button></div>
+        <small>Send privately via Telegram. Codes can include your network address.</small>
+      </div>
+      <form id="input" hidden>
+        <textarea id="code" placeholder="Paste a code or QR image" aria-label="Connection code"></textarea>
+        <label>Choose a QR image<input type="file" id="file" accept="image/*"></label>
+        <button id="accept" class="primary">Create reply</button>
+      </form>
+    </section>
+  </main>
+  <section id="room" hidden>
+    <div id="bar"><div class="row"><h3 id="sync">Choose your video</h3><button class="link" id="leave">Leave</button></div>
+      <small id="metrics"></small>
+      <button id="attach">Sync this tab</button>
+      <div id="controls" hidden><div class="row"><button id="play">Play</button><button id="capture">Capture frame</button></div>
+      <label><input type="checkbox" id="history"> Keep last 15 seconds of stills locally</label></div>
+    </div>
+    <div id="log" role="log"><p>Only you two can see this chat. Closing the panel ends your session.</p></div>
+    <form id="composer">
+      <div id="preview" hidden><canvas id="frame" aria-label="Drag to draw on this frame"></canvas>
+        <input type="range" id="scrub" min="0" aria-label="Recent frames">
+        <div class="row"><small id="stamp"></small><button type="button" class="link" id="discard">Remove</button></div>
+      </div>
+      <div class="row" id="reactions"><button type="button">❤️</button><button type="button">😂</button><button type="button">😮</button><button type="button">👏</button></div>
+      <div class="row"><input id="message" placeholder="Write a message…" aria-label="Message" maxlength="1500" autocomplete="off"><button class="primary" aria-label="Send">↑</button></div>
+    </form>
+  </section>
+  <div role="alert" id="notice" hidden></div>
+</body></html>

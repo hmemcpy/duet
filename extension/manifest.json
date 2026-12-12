@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Duet • Watch together",
+  "description": "Sync two HTML5 players and share moments in a private, direct chat.",
+  "version": "0.1.0",
+  "minimum_chrome_version": "116",
+  "permissions": ["sidePanel", "activeTab", "scripting"],
+  "action": { "default_title": "Open Duet on this video" },
+  "background": { "service_worker": "worker.js" },
+  "side_panel": { "default_path": "panel.html" }
+}
