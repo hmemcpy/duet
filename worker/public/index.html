@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Duet — Wanna watch a movie?</title>
+    <title>Duet • Watch Together</title>
     <link rel="icon" href="/in-0.png" />
     <link rel="stylesheet" href="/style.css" />
     <link rel="canonical" href="https://getduet.link/" />
@@ -46,7 +46,7 @@
       <main>
         <section class="hero" aria-label="Introduction">
           <div class="hero-title-wrap">
-            <h1 class="hero-title">Wanna watch a movie?</h1>
+            <h1 class="hero-title">Watch Together</h1>
           </div>
 
           <button
@@ -123,15 +123,77 @@
           class="night-section"
           aria-label="Two kittens watching the moon over a lake"
         >
-          <img
-            src="/night.svg"
-            alt="Two black kittens with coral and mint collars sitting on a hill watching a full moon rise over mountains and a lake"
-            class="night-img"
-            id="night-img"
-            width="988"
-            height="840"
-            data-img="1"
-          />
+          <svg class="night-img" id="night-img" viewBox="0 0 360 200"
+            preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+           <defs>
+            <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#102827"/><stop offset=".55" stop-color="#417c82"/><stop offset=".75" stop-color="#fca478"/><stop offset="1" stop-color="#204456"/></linearGradient>
+            <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#74aaa9"/><stop offset="1" stop-color="#132e39"/></linearGradient>
+            <path id="star" d="M0 -5L1 -1L5 0L1 1L0 5L-1 1L-5 0L-1 -1Z" fill="#fff4d2"/>
+           </defs>
+           <path fill="url(#sky)" d="M0 0H360V200H0Z"/>
+           <circle cx="232" cy="79" r="54" fill="#ffdebf" opacity=".09"/><circle cx="232" cy="79" r="40" fill="#fff1c1"/>
+           <g fill="#fff"><circle cx="45" cy="66" r="1"/><circle cx="68" cy="29" r="1"/><circle cx="117" cy="52" r="1.4"/><circle cx="188" cy="18" r="1"/><circle cx="320" cy="37" r="1.4"/><circle cx="156" cy="68" r="1"/><circle cx="29" cy="23" r="1"/></g>
+           <use href="#star" x="89" y="64"/><use href="#star" x="178" y="38"/><use href="#star" x="296" y="26"/>
+           <path d="M45 52L122 15L49 53Z" fill="#7cead1"/>
+           <path fill="#436778" d="M0 110L50 82L82 108L112 96L170 122L209 100L244 112L302 74L360 103V143H0Z"/>
+           <path fill="#254959" d="M0 78L74 115L123 106L196 138L271 117L308 97L360 109V145H0Z"/>
+           <path fill="url(#lake)" d="M0 133H360V200H0Z"/>
+           <defs>
+            <radialGradient id="moonlight">
+             <stop stop-color="#ffe0ac" stop-opacity=".55"/>
+             <stop offset="1" stop-color="#ffcd94" stop-opacity="0"/>
+            </radialGradient>
+            <path id="leaf" d="M0 0Q5 -5 14 -2Q9 2 0 0Z"/>
+           </defs>
+           <ellipse cx="231" cy="134" rx="54" ry="47" fill="url(#moonlight)" clip-path="url(#water)"/>
+           <clipPath id="water"><rect y="133" width="360" height="67"/></clipPath>
+           <g fill="none" stroke-linecap="round">
+            <g stroke="#bfe6d8" stroke-width=".55" opacity=".4">
+             <path class="swell" d="M8 139h18m4 0h3M50 146h27M148 137h17m4 0h8M196 158h13M271 145h26m9 0h6M328 141h27"/>
+             <path class="swell reverse" d="M41 142h14M78 139h16M181 149h14m4 0h3M259 153h16M288 138h19M319 148h18"/>
+            </g>
+            <g stroke="#ffe1bf" stroke-width="1.7">
+             <path class="glint" d="M203 135h53"/>
+             <path class="glint" d="M217 139h29m5 0h4"/>
+             <path class="glint" d="M207 143h3m5 0h25"/>
+             <path class="glint" d="M223 148h28m4 0h4"/>
+             <path class="glint" d="M215 154h25"/>
+             <path class="glint" d="M226 161h18"/>
+             <path class="glint" d="M213 169h4m5 0h8"/>
+            </g>
+           </g>
+           <path fill="#14333c" d="M0 97Q47 101 104 136H0ZM360 83Q338 93 324 109L277 135H360Z"/>
+           <g class="canopy">
+            <g class="bough" fill="#102b31">
+             <path d="M363 25Q333 53 286 59Q332 56 363 33Z"/>
+             <path d="M324 50Q307 48 296 38Q308 46 328 48ZM341 44Q332 59 312 68Q334 61 345 41Z"/>
+             <use href="#leaf" transform="translate(301 57) rotate(162)"/>
+             <use href="#leaf" transform="translate(294 58) rotate(199) scale(.84)"/>
+             <use href="#leaf" transform="translate(312 55) rotate(144) scale(1.15)"/>
+             <use href="#leaf" transform="translate(308 46) rotate(217)"/>
+             <use href="#leaf" transform="translate(303 44) rotate(185) scale(.83)"/>
+             <use href="#leaf" transform="translate(319 48) rotate(239)"/>
+             <use href="#leaf" transform="translate(316 66) rotate(175)"/>
+             <use href="#leaf" transform="translate(324 63) rotate(136)"/>
+             <use href="#leaf" transform="translate(335 55) rotate(107) scale(1.2)"/>
+             <use href="#leaf" transform="translate(344 41) rotate(238) scale(1.1)"/>
+             <use href="#leaf" transform="translate(350 41) rotate(117)"/>
+            </g>
+           </g>
+           <g fill="#091c24">
+            <path d="M0 144Q62 142 156 174Q209 199 360 153V200H0Z"/>
+            <path d="M87 171Q82 145 99 128L113 122L129 129Q148 148 137 181L135 194H89Z"/>
+            <g class="coral-cat">
+             <path d="M99 128Q86 121 92 95L105 105Q115 102 124 105L137 95Q143 121 129 129Q114 138 99 128Z"/>
+             <path stroke="#f1aa8d" stroke-width="4" fill="none" d="M96 128q17 8 35 0"/>
+            </g>
+            <path d="M137 179Q130 158 147 140L160 134L173 141Q191 160 183 184L179 195H138Z"/>
+            <g class="mint-cat">
+             <path d="M147 140Q135 133 141 110L153 120Q161 117 168 120L180 111Q185 135 173 141Q161 149 147 140Z"/>
+             <path stroke="#7cead1" stroke-width="4" fill="none" d="M144 140q17 8 31 0"/>
+            </g>
+           </g>
+          </svg>
         </section>
 
         <section class="invitation invitation--first" data-reveal>
