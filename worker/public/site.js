@@ -79,86 +79,6 @@
     sizePillBorder(false);
   });
 
-  // English / Russian language toggle
-  const copy = {
-    en: {
-      watch: "Watch Duet",
-      close: "Close",
-      title: "Duet — Wanna watch a movie?",
-      navGithub: "GitHub",
-      navPrivacy: "Privacy",
-      heroTitle: "Wanna watch a movie?",
-      comingSoon: "Coming soon to Chrome",
-      inv1a: "Open a video in Chrome.",
-      inv1b: "Send your partner a Duet link.",
-      inv1c: "They click Join.",
-      playBtn: "Play",
-      inv2a: "You hit play.",
-      inv2b: "They pause to get popcorn.",
-      inv2c: "Your video pauses too.",
-      filmCaption: "Rewind to share the frame you both missed.",
-      inv3a: "Your chat and calls go",
-      inv3b: "directly between",
-      inv3c: "your two browsers.",
-      madeWith: "Made with",
-      byAuthor: "by @hmemcpy",
-      toggleLabel: "RU",
-    },
-    ru: {
-      watch: "Смотреть ролик",
-      close: "Закрыть",
-      title: "Duet — Посмотрим кино?",
-      navGithub: "GitHub",
-      navPrivacy: "Приватность",
-      heroTitle: "Посмотрим кино?",
-      comingSoon: "Скоро в Chrome",
-      inv1a: "Откройте видео в Chrome.",
-      inv1b: "Отправьте ссылку Duet.",
-      inv1c: "Дождитесь подключения.",
-      playBtn: "Смотреть",
-      inv2a: "Вы нажимаете «Пуск».",
-      inv2b: "Друг идёт за попкорном",
-      inv2c: "и ставит на паузу у обоих.",
-      filmCaption: "Перемотайте и поделитесь пропущенным кадром.",
-      inv3a: "Чат и звонки идут",
-      inv3b: "напрямую между",
-      inv3c: "вашими браузерами.",
-      madeWith: "Сделано с",
-      byAuthor: "от @hmemcpy",
-      toggleLabel: "EN",
-    },
-  };
-
-  let currentLang = "en";
-  const langToggle = document.getElementById("lang-toggle");
-
-  function applyLang(lang) {
-    const dict = copy[lang];
-    if (!dict) return;
-    currentLang = lang;
-    for (const track of video.textTracks)
-      track.mode =
-        lang === "ru" && track.language === "ru" ? "showing" : "disabled";
-    document.documentElement.lang = lang;
-    document.title = dict.title;
-    document.querySelectorAll("[data-i18n]").forEach(function (el) {
-      const key = el.getAttribute("data-i18n");
-      if (dict[key] !== undefined) {
-        el.textContent = dict[key];
-      }
-    });
-    if (langToggle) {
-      langToggle.textContent = dict.toggleLabel;
-    }
-    sizePillBorder(false);
-    updatePlayer();
-  }
-
-  if (langToggle) {
-    langToggle.addEventListener("click", function () {
-      applyLang(currentLang === "en" ? "ru" : "en");
-    });
-  }
   const promo = document.querySelector("#promo");
   const video = promo.querySelector("video");
   document.querySelector("#watch").onclick = () => {
@@ -180,18 +100,7 @@
   let index = 0,
     timer;
   function updatePlayer() {
-    const ru = currentLang === "ru";
-    play.textContent = timer
-      ? ru
-        ? "Пауза"
-        : "Pause"
-      : copy[currentLang].playBtn;
-    const labels = ru
-      ? ["Назад", "Стоп", "Вперёд"]
-      : ["Rewind", "Stop", "Forward"];
-    controls.forEach((control, i) =>
-      control.setAttribute("aria-label", labels[i]),
-    );
+    play.textContent = timer ? "Pause" : "Play";
     if (screens.hidden) return;
     for (const screen of screens.children) screen.src = pictures[index].src;
   }

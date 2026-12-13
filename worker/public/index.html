@@ -22,32 +22,20 @@
             class="nav-link"
             target="_blank"
             rel="noopener noreferrer"
-            data-i18n="navGithub"
             >GitHub</a
           >
           <a
             href="https://github.com/hmemcpy/duet/blob/main/PRIVACY.md"
             class="nav-link"
-            data-i18n="navPrivacy"
             >Privacy</a
           >
-          <button
-            type="button"
-            class="nav-link"
-            id="lang-toggle"
-            aria-label="Switch language"
-          >
-            RU
-          </button>
         </nav>
       </header>
 
       <main>
         <section class="hero" aria-label="Introduction">
           <div class="hero-title-wrap">
-            <h1 class="hero-title" data-i18n="heroTitle">
-              Wanna watch a movie?
-            </h1>
+            <h1 class="hero-title">Wanna watch a movie?</h1>
           </div>
 
           <button
@@ -66,23 +54,19 @@
                 ry="19"
               ></rect>
             </svg>
-            <span class="pill-label" data-i18n="comingSoon"
-              >Coming soon to Chrome</span
-            >
+            <span class="pill-label">Coming soon to Chrome</span>
           </button>
 
           <button type="button" id="watch" aria-haspopup="dialog">
             <img src="/in-0.png" alt="" width="40" height="40" />
-            <span data-i18n="watch">Watch Duet</span>
+            <span>Watch Duet</span>
             <span>0:44</span>
           </button>
           <dialog id="promo" aria-labelledby="promo-title">
             <header>
               <span id="promo-title">Duet (prod. grayskies)</span>
               <form method="dialog">
-                <button class="nav-link" data-i18n="close" autofocus>
-                  Close
-                </button>
+                <button class="nav-link" autofocus>Close</button>
               </form>
             </header>
             <video
@@ -101,18 +85,7 @@
                 label="English"
                 src="/en.vtt"
               />
-              <track
-                kind="captions"
-                srclang="ru"
-                label="Русский"
-                src="/ru.vtt"
-              />
             </video>
-            <footer>
-              <a href="https://www.youtube.com/watch?v=UnnwYZbDqVk"
-                >“drained” · grayskies</a
-              >
-            </footer>
           </dialog>
         </section>
 
@@ -133,19 +106,13 @@
 
         <section class="invitation invitation--first" data-reveal>
           <span class="inv-line-wrap"
-            ><span class="inv-line" data-i18n="inv1a"
-              >Open a video in Chrome.</span
-            ></span
+            ><span class="inv-line">Open a video in Chrome.</span></span
           >
           <span class="inv-line-wrap"
-            ><span class="inv-line" data-i18n="inv1b"
-              >Send your partner a Duet link.</span
-            ></span
+            ><span class="inv-line">Send your partner a Duet link.</span></span
           >
           <span class="inv-line-wrap"
-            ><span class="inv-line" data-i18n="inv1c"
-              >They click Join.</span
-            ></span
+            ><span class="inv-line">They click Join.</span></span
           >
         </section>
 
@@ -155,13 +122,7 @@
         >
           <div class="feature-card" data-reveal>
             <div class="screens" hidden><img alt="" /><img alt="" /></div>
-            <button
-              type="button"
-              class="play-pill card-ctrl"
-              data-i18n="playBtn"
-            >
-              Play
-            </button>
+            <button type="button" class="play-pill card-ctrl">Play</button>
             <div class="controls-row">
               <button
                 type="button"
@@ -222,17 +183,13 @@
 
         <section class="invitation invitation--second" data-reveal>
           <span class="inv-line-wrap"
-            ><span class="inv-line" data-i18n="inv2a">You hit play.</span></span
+            ><span class="inv-line">You hit play.</span></span
           >
           <span class="inv-line-wrap"
-            ><span class="inv-line" data-i18n="inv2b"
-              >They pause to get popcorn.</span
-            ></span
+            ><span class="inv-line">They pause to get popcorn.</span></span
           >
           <span class="inv-line-wrap"
-            ><span class="inv-line" data-i18n="inv2c"
-              >Your video pauses too.</span
-            ></span
+            ><span class="inv-line">Your video pauses too.</span></span
           >
         </section>
 
@@ -293,26 +250,20 @@
               />
             </div>
           </div>
-          <p class="filmstrip-caption" data-i18n="filmCaption">
+          <p class="filmstrip-caption">
             Rewind to share the frame you both missed.
           </p>
         </section>
 
         <section class="invitation invitation--third" id="privacy" data-reveal>
           <span class="inv-line-wrap"
-            ><span class="inv-line" data-i18n="inv3a"
-              >Your chat and calls go</span
-            ></span
+            ><span class="inv-line">Your chat and calls go</span></span
           >
           <span class="inv-line-wrap"
-            ><span class="inv-line" data-i18n="inv3b"
-              >directly between</span
-            ></span
+            ><span class="inv-line">directly between</span></span
           >
           <span class="inv-line-wrap"
-            ><span class="inv-line" data-i18n="inv3c"
-              >your two browsers.</span
-            ></span
+            ><span class="inv-line">your two browsers.</span></span
           >
         </section>
       </main>
@@ -321,11 +272,11 @@
         <a
           href="https://github.com/hmemcpy/duet/blob/main/PRIVACY.md"
           class="nav-link"
-          data-i18n="navPrivacy"
           >Privacy</a
         >
+        <p class="footer-credits">Music · “drained” by grayskies</p>
         <p class="footer-credits">
-          <span data-i18n="madeWith">Made with</span>
+          <span>Made with</span>
           <svg
             class="footer-heart"
             viewBox="0 0 24 24"
@@ -336,7 +287,7 @@
               d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
             ></path>
           </svg>
-          <span data-i18n="byAuthor">by @hmemcpy</span>
+          <span>by @hmemcpy</span>
         </p>
       </footer>
     </div>

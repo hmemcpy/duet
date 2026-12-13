@@ -8,7 +8,7 @@ It is live at `https://getduet.link`. The protocol, the API and the privacy cont
 
 The static homepage lives in `worker/public/`. Wrangler serves matching files first. The Worker handles `/join/<id>` and `/inv/<id>` as before. Keep invitation paths out of the static directory.
 
-The Chrome button is disabled until launch. When the listing is ready, replace the disabled button in `index.html` with a link and update `comingSoon` in both languages in `site.js`.
+The Chrome button is disabled until launch. When the listing is ready, replace the disabled button in `index.html` with a link to the Chrome Web Store listing.
 
 ## Run
 
