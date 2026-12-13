@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Duet — Wanna watch a movie?</title>
+    <link rel="icon" href="/in-0.png" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="canonical" href="https://getduet.link/" />
+    <meta
+      name="description"
+      content="Send a private Duet link and watch together in Chrome. Either of you can pause or rewind for both."
+    />
+  </head>
+  <body>
+    <div class="column">
+      <header class="site-header">
+        <a href="#" class="wordmark" aria-label="Duet home">duet</a>
+        <nav class="site-nav" aria-label="Primary">
+          <a
+            href="https://github.com/hmemcpy/duet"
+            class="nav-link"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="navGithub"
+            >GitHub</a
+          >
+          <a
+            href="https://github.com/hmemcpy/duet/blob/main/PRIVACY.md"
+            class="nav-link"
+            data-i18n="navPrivacy"
+            >Privacy</a
+          >
+          <button
+            type="button"
+            class="nav-link"
+            id="lang-toggle"
+            aria-label="Switch language"
+          >
+            RU
+          </button>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero" aria-label="Introduction">
+          <div class="hero-title-wrap">
+            <h1 class="hero-title" data-i18n="heroTitle">
+              Wanna watch a movie?
+            </h1>
+          </div>
+
+          <button
+            class="coming-soon-pill"
+            id="coming-soon-pill"
+            disabled
+            type="button"
+          >
+            <svg class="pill-border-svg" aria-hidden="true">
+              <rect
+                class="pill-border-rect"
+                id="pill-border-rect"
+                x="0.5"
+                y="0.5"
+                rx="19"
+                ry="19"
+              ></rect>
+            </svg>
+            <span class="pill-label" data-i18n="comingSoon"
+              >Coming soon to Chrome</span
+            >
+          </button>
+
+          <div class="duet-icon-anchor">
+            <img
+              src="/in-0.png"
+              alt="Duet logo"
+              class="duet-icon"
+              id="duet-icon"
+              width="128"
+              height="128"
+              data-img="0"
+            />
+          </div>
+        </section>
+
+        <section
+          class="night-section"
+          aria-label="Two kittens watching the moon over a lake"
+        >
+          <img
+            src="/night.svg"
+            alt="Two black kittens with coral and mint collars sitting on a hill watching a full moon rise over mountains and a lake"
+            class="night-img"
+            id="night-img"
+            width="988"
+            height="840"
+            data-img="1"
+          />
+        </section>
+
+        <section class="invitation invitation--first" data-reveal>
+          <span class="inv-line-wrap"
+            ><span class="inv-line" data-i18n="inv1a"
+              >Open a video in Chrome.</span
+            ></span
+          >
+          <span class="inv-line-wrap"
+            ><span class="inv-line" data-i18n="inv1b"
+              >Send your partner a Duet link.</span
+            ></span
+          >
+          <span class="inv-line-wrap"
+            ><span class="inv-line" data-i18n="inv1c"
+              >They click Join.</span
+            ></span
+          >
+        </section>
+
+        <section
+          class="feature-card-wrap"
+          aria-label="Shared playback controls"
+        >
+          <div class="feature-card" data-reveal>
+            <div class="screens" hidden><img alt="" /><img alt="" /></div>
+            <button
+              type="button"
+              class="play-pill card-ctrl"
+              data-i18n="playBtn"
+            >
+              Play
+            </button>
+            <div class="controls-row">
+              <button
+                type="button"
+                class="ctrl-btn card-ctrl"
+                aria-label="Rewind"
+              >
+                <svg
+                  class="ctrl-icon--seek"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="11 19 2 12 11 5 11 19"></polygon>
+                  <polygon points="22 19 13 12 22 5 22 19"></polygon>
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="ctrl-btn card-ctrl"
+                aria-label="Stop"
+              >
+                <svg
+                  class="ctrl-icon--stop"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  stroke="none"
+                  aria-hidden="true"
+                >
+                  <rect x="6" y="6" width="12" height="12" rx="1.5"></rect>
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="ctrl-btn card-ctrl"
+                aria-label="Forward"
+              >
+                <svg
+                  class="ctrl-icon--seek"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="13 19 22 12 13 5 13 19"></polygon>
+                  <polygon points="2 19 11 12 2 5 2 19"></polygon>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="invitation invitation--second" data-reveal>
+          <span class="inv-line-wrap"
+            ><span class="inv-line" data-i18n="inv2a">You hit play.</span></span
+          >
+          <span class="inv-line-wrap"
+            ><span class="inv-line" data-i18n="inv2b"
+              >They pause to get popcorn.</span
+            ></span
+          >
+          <span class="inv-line-wrap"
+            ><span class="inv-line" data-i18n="inv2c"
+              >Your video pauses too.</span
+            ></span
+          >
+        </section>
+
+        <section
+          class="filmstrip-section"
+          data-reveal
+          aria-label="Movie stills"
+        >
+          <div class="filmstrip-row">
+            <div class="still-frame">
+              <img
+                src="/0.jpg"
+                alt="Warm close-up movie still of a dark-haired woman's face in amber light"
+                class="still-img"
+                width="230"
+                height="155"
+                data-img="2"
+              />
+            </div>
+            <div class="still-frame">
+              <img
+                src="/1.jpg"
+                alt="Dark blue-green movie still with a small distant figure and pale jagged forms at the bottom"
+                class="still-img"
+                width="230"
+                height="155"
+                data-img="2"
+              />
+            </div>
+            <div class="still-frame">
+              <img
+                src="/2.jpg"
+                alt="Cool blue-lit movie still of a face pressed close to the lens"
+                class="still-img"
+                width="230"
+                height="155"
+                data-img="2"
+              />
+            </div>
+            <div class="still-frame">
+              <img
+                src="/3.jpg"
+                alt="Movie still of a fair-haired woman in a pale knit sweater looking down in soft daylight"
+                class="still-img"
+                width="230"
+                height="155"
+                data-img="2"
+              />
+            </div>
+            <div class="still-frame">
+              <img
+                src="/4.jpg"
+                alt="High-angle movie still of a person in a tan coat walking through deep green hedges"
+                class="still-img"
+                width="230"
+                height="155"
+                data-img="2"
+              />
+            </div>
+          </div>
+          <p class="filmstrip-caption" data-i18n="filmCaption">
+            Rewind to share the frame you both missed.
+          </p>
+        </section>
+
+        <section class="invitation invitation--third" id="privacy" data-reveal>
+          <span class="inv-line-wrap"
+            ><span class="inv-line" data-i18n="inv3a"
+              >Your chat and calls go</span
+            ></span
+          >
+          <span class="inv-line-wrap"
+            ><span class="inv-line" data-i18n="inv3b"
+              >directly between</span
+            ></span
+          >
+          <span class="inv-line-wrap"
+            ><span class="inv-line" data-i18n="inv3c"
+              >your two browsers.</span
+            ></span
+          >
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <a
+          href="https://github.com/hmemcpy/duet/blob/main/PRIVACY.md"
+          class="nav-link"
+          data-i18n="navPrivacy"
+          >Privacy</a
+        >
+        <p class="footer-credits">
+          <span data-i18n="madeWith">Made with</span>
+          <svg
+            class="footer-heart"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-label="love"
+          >
+            <path
+              d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+            ></path>
+          </svg>
+          <span data-i18n="byAuthor">by @hmemcpy</span>
+        </p>
+      </footer>
+    </div>
+
+    <script src="/site.js"></script>
+  </body>
+</html>

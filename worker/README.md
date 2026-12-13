@@ -4,6 +4,12 @@ A Cloudflare Worker that carries one encrypted invitation between two browsers f
 
 It is live at `https://getduet.link`. The protocol, the API and the privacy contract are in [docs/signaling.md](../docs/signaling.md).
 
+## Homepage
+
+The static homepage lives in `worker/public/`. Wrangler serves matching files first. The Worker handles `/join/<id>` and `/inv/<id>` as before. Keep invitation paths out of the static directory.
+
+The Chrome button is disabled until launch. When the listing is ready, replace the disabled button in `index.html` with a link and update `comingSoon` in both languages in `site.js`.
+
 ## Run
 
 ```sh
