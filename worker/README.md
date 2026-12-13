@@ -2,7 +2,7 @@
 
 A Cloudflare Worker that carries one encrypted invitation between two browsers for up to five minutes. It replaces the copy-and-paste step of pairing with a link. Signaling only: no accounts, no media, no logging, and it cannot read what it holds.
 
-It is live at `https://duet-signaling.hmemcpy.workers.dev`. The protocol, the API and the privacy contract are in [docs/signaling.md](../docs/signaling.md).
+It is live at `https://getduet.link`. The protocol, the API and the privacy contract are in [docs/signaling.md](../docs/signaling.md).
 
 ## Run
 
@@ -27,10 +27,10 @@ It type-checks, runs the relay inside the Workers runtime with Vitest, and runs 
 npx wrangler deploy
 ```
 
-This publishes `duet-signaling` to `https://duet-signaling.hmemcpy.workers.dev`. The first deploy applied the Durable Object migration `v1`, which created the `Invitation` class with SQLite storage. Give any new class a new migration tag.
+This publishes `duet-signaling` to `https://getduet.link`. The first deploy applied the Durable Object migration `v1`, which created the `Invitation` class with SQLite storage. Give any new class a new migration tag.
 
 ## Isolation
 
-[`wrangler.jsonc`](wrangler.jsonc) declares one worker and one Durable Object namespace. It has no routes, zones, variables, secrets, KV, R2, D1 or service bindings, and observability is off, so the worker shares nothing with any other project on the account.
+[`wrangler.jsonc`](wrangler.jsonc) declares one worker and one Durable Object namespace. Its only custom domain is `getduet.link`. The workers.dev endpoint remains enabled for previous trial builds. Observability is off. No bindings are shared with other projects.
 
 `wrangler types` generates `worker-configuration.d.ts`. Run it again after changing `wrangler.jsonc`.

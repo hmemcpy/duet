@@ -4,7 +4,7 @@
 
 The relay only moves signaling. It never relays video, audio or chat, needs no account, logs nothing, and keeps nothing once an invitation is read or expired.
 
-The worker is `duet-signaling` and is live at `https://duet-signaling.hmemcpy.workers.dev`. The owner deployed it and confirmed that pairing through it works (December 13, 2026).
+The worker is `duet-signaling` and is live at `https://getduet.link`. New invitations use this domain.
 
 ## What the relay can see
 
@@ -69,7 +69,7 @@ The manifest lists the relay so that the message can leave the page:
 
 ```json
 "externally_connectable": {
-  "matches": ["https://duet-signaling.hmemcpy.workers.dev/join/*"]
+  "matches": ["https://getduet.link/join/*"]
 }
 ```
 
@@ -91,7 +91,7 @@ export async function readInvite(
 ): Promise<{ offer: string; respond: (reply: string) => Promise<void> }>;
 ```
 
-- `joinOrigin` is `https://duet-signaling.hmemcpy.workers.dev`, so a build from `main` uses the live relay.
+- `joinOrigin` is `https://getduet.link`, so a build from `main` uses the live relay.
 - `invite` seals the offer, stores it and returns the link. `reply` resolves with the friend's reply.
 - `readInvite` accepts only a complete link from `joinOrigin`. It consumes the offer, so keep the returned `offer` if creating an answer can fail.
 - `respond` stores the reply once. It uses the signal passed to `readInvite`.
@@ -162,6 +162,6 @@ The tests run with `npm test` in `worker/`.
 cd worker && npm ci && npx wrangler deploy
 ```
 
-This publishes `duet-signaling` to `https://duet-signaling.hmemcpy.workers.dev`. The first deploy applied the Durable Object migration `v1`, which created the `Invitation` class with SQLite storage (`new_sqlite_classes`). Leave an applied migration as it is and give any new class a new tag.
+This publishes `duet-signaling` to `https://getduet.link`. The first deploy applied the Durable Object migration `v1`, which created the `Invitation` class with SQLite storage (`new_sqlite_classes`). Leave an applied migration as it is and give any new class a new tag.
 
-`wrangler.jsonc` declares one worker and one Durable Object namespace. It has no routes, zones, variables, secrets, KV, R2, D1 or service bindings, and observability is off, so the worker shares nothing with any other project on the account.
+`wrangler.jsonc` declares one worker and one Durable Object namespace. Its only custom domain is `getduet.link`. The workers.dev endpoint remains enabled for previous trial builds. Observability is off. No bindings are shared with other projects.

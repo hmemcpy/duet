@@ -1,11 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Invitation relay only. No routes, zones, secrets or other bindings, so this
-  // worker shares nothing with any other project on the account.
+  // Keep the previous public address reachable for earlier trial builds.
   "name": "duet-signaling",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  "routes": [{ "pattern": "getduet.link", "custom_domain": true }],
   "observability": { "enabled": false },
   "durable_objects": {
     "bindings": [{ "name": "INVITATIONS", "class_name": "Invitation" }],

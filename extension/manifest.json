@@ -11,7 +11,7 @@
     "128": "icons/128.png"
   },
   "externally_connectable": {
-    "matches": ["https://duet-signaling.hmemcpy.workers.dev/join/*"]
+    "matches": ["https://getduet.link/join/*"]
   },
   "options_page": "access.html",
   "minimum_chrome_version": "116",

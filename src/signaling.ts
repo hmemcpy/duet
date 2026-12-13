@@ -1,6 +1,6 @@
 import { Duration, Effect, Option, Schema as S, Schedule } from "effect";
 
-export const joinOrigin = "https://duet-signaling.hmemcpy.workers.dev";
+export const joinOrigin = "https://getduet.link";
 
 const limit = 65536;
 const ttl = 5 * 60 * 1000;
