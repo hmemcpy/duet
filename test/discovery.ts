@@ -179,7 +179,9 @@ test("Watch together follows video, dismissal and display preferences", async (t
   assert.equal(await settings.inputValue("#popup"), "never");
   await settings.bringToFront();
   await settings.getByText("Restore hidden sites").click();
-  await settings.getByRole("checkbox").uncheck();
+  await settings
+    .getByRole("checkbox", { name: "Show “Watch together” on videos" })
+    .uncheck();
   await page.bringToFront();
   await embed.locator("video").hover();
   await embeddedBar.waitFor({ state: "detached" });
