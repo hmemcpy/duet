@@ -1,40 +1,41 @@
 # Duet
 
-A Chrome extension for two people watching the same web video together.
-Playback controls, chat, and shared frames travel **directly between the two
-browsers** over an encrypted WebRTC data channel. The video itself never
-leaves your machine: each person streams it from the source, with their own
-account, audio language, quality, and volume.
+Watch a video with a friend. Pause to talk about a scene and it pauses for both of you. Rewind a few seconds and your friend sees the bit you meant.
 
-No Duet account, pairing server or relay.
+You each stream the video from the original site, so you can choose different subtitles, audio languages, volume and picture quality. Duet connects your browsers directly over encrypted WebRTC. You don’t need a Duet account.
 
 ![Alex invites a friend, waits for a reply and calls while watching together](docs/watch.png)
 
-## Install
+## Get set up
 
-1. Extract the install ZIP. If building from source instead, use Node.js 26 and run `npm ci && npm run build`.
-2. Open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked**.
-3. Choose the folder containing `manifest.json`: `Duet` from the install ZIP or `extension` from the build. Keep that folder in place.
-4. Repeat on your partner's browser.
+Both of you need Duet and access to the same video. If you’re installing from a ZIP, follow the [unpacked installation steps](#install-from-a-zip-or-source).
 
-Duet requires **On all sites** access because a video player can come from a different website than the page you’re watching. If Chrome restricts access, open Duet’s extension settings and change **Site access** to **On all sites**. Camera and microphone access stay separate and optional.
+1. Enter the name your friend will see and click **Done**. You can skip both device tests.
+2. Open the video and click **Watch together** on the player or **Duet** in Chrome’s toolbar.
+3. Leave the side panel open. Closing it ends the session.
 
-Choose the name your friend will see, then click **Done**. You can change it in **Settings**. Duet follows your browser language or lets you choose English or Russian.
+### Why does Duet need access to all sites?
 
-![Duet asks for a name and offers separate website, microphone and camera controls](docs/settings.png)
+The site you’re on can load its player from another site. Duet looks for players locally in your browser and needs **On all sites** access to sync the one you choose. If Chrome restricts access, open Duet’s extension settings, choose **Site access → On all sites** and return to Duet.
 
-## Watch together
+Use **×** to hide the button on one site or turn it off everywhere in **Settings**. You can also change your name or switch between English and Russian there. Microphone and camera access are separate and optional.
 
-1. Both of you open the same video and click Duet in Chrome or **Watch together** on the video. Use × to hide that button on this site or turn it off in Settings.
-2. Choose **Invite someone**, then **Copy invite**. Send it in a private chat. Keep the panel open.
-3. Your friend chooses **I have an invitation**, pastes the invite, creates a reply and sends it back. Either of you can use a QR image instead of text.
-4. Paste their reply and choose **Watch together**. Either of you can press play. **Leave** or close the panel to end the session.
+<details>
+<summary>See the setup screen</summary>
 
-The connection is point-to-point. If a network or VPN blocks WebRTC, pairing
-fails loudly — Duet never falls back to a relay that could carry your traffic.
+![Duet setup with the display name, website access and Done button above the optional call tests](docs/settings.png)
 
-Codes contain your network addresses (the same ones any website sees).
-Exchange them only with the person you're watching with.
+</details>
+
+## Start watching together
+
+| You | Your friend |
+| --- | --- |
+| Choose **Invite someone** → **Copy invite**. Send it in a private chat. | Choose **I have an invitation** and paste the invite. |
+| Keep Duet open while you wait. | Choose **Create reply**, copy it and send it back in the same chat. |
+| Paste the reply and click **Watch together**. | Press play when you’re ready. Either of you can control playback. |
+
+You can exchange QR images instead of text. Invitations and replies can contain IP addresses, so share them privately. Duet has no server to pass the reply back for you. [What Duet stores and shares](PRIVACY.md)
 
 ## Watch again with a friend
 
@@ -48,7 +49,7 @@ Play, pause, and seeking stay together within a fraction of a second: every
 second the panel exchanges positions and nudges playback rate by up to 2–5%
 to absorb drift, with a hard resync past 750 ms. If one side buffers, both
 pause until playback resumes. Volume, subtitles, audio language, and quality
-stay personal — changing them never interrupts your partner.
+stay personal.
 
 ## The side panel
 
@@ -67,6 +68,23 @@ stay personal — changing them never interrupts your partner.
 Videos that use DRM or forbid canvas access can't be captured; Duet tells you
 instead of sharing a black frame.
 
+## Device access
+
+If Chrome blocks capture, choose **Set up device access** in the call or right-click Duet and choose **Options**. Test each device separately and allow access when prompted. Tests stop capture immediately and never share media. Return to your call and click Mic or Camera to start sharing.
+
+## Limitations
+
+- Both people need access to the video, including any required subscription.
+- For an embedded player, start the video first. Restricted pages, protected playback and nonstandard players may not work.
+- Strict VPNs or carrier NATs that block WebRTC will prevent pairing.
+
+## Install from a ZIP or source
+
+1. Extract the extension ZIP from [GitHub Releases](https://github.com/hmemcpy/duet/releases) if available. To build from source, use Node.js 26 and run `npm ci && npm run build`.
+2. Open `chrome://extensions`, enable **Developer mode** and choose **Load unpacked**.
+3. Select the folder containing `manifest.json`. For a source build, select `extension/`. Keep that folder in place.
+4. [Finish setup](#get-set-up) in each browser.
+
 ## How it's built
 
 - `src/home.ts` and `src/profile.ts` use Effect UI for the welcome screen, invitations, saved friends and display name form.
@@ -82,6 +100,8 @@ After building, run `npx tsx --test test/discovery.ts` on a desktop. The test ad
 
 ## Release Duet
 
+Review the [store copy, artwork and permission justifications](docs/store/README.md) before submitting.
+
 Use [Release Duet](https://github.com/hmemcpy/duet/actions/workflows/release.yml) on `main`. Pushes and pull requests only run tests. For a new package, enter a higher version such as `1.2` or `1.2.1`.
 
 | Action | Result |
@@ -95,13 +115,3 @@ Use [Release Duet](https://github.com/hmemcpy/duet/actions/workflows/release.yml
 Both submission modes record the version on `main`, tag it and attach the tested ZIP to a GitHub Release after the store accepts the submission. A GitHub Release does not mean Google has approved the update. If submission stops midway, check `status` and the dashboard before retrying. The workflow never cancels a submission.
 
 Store actions use [Google Workload Identity Federation](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) and a [publisher service account](https://developer.chrome.com/docs/webstore/service-accounts). Set the repository variables `CWS_PROVIDER` (full provider resource name), `CWS_SERVICE_ACCOUNT` (email) and `CWS_PUBLISHER_ID`. Limit the Google trust rule to this repository, the release workflow on `main` and manual dispatches. Do not store a Google private key.
-
-## Device access
-
-If Chrome blocks capture, choose **Set up device access** in the call or right-click Duet and choose **Options**. Test each device separately and allow access when prompted. Tests stop capture immediately and never share media. Return to your call and click Mic or Camera to start sharing.
-
-## Limitations
-
-- Both people need access to the page — Duet syncs state, it doesn't stream.
-- For an embedded player, start the video first. Restricted pages, protected playback and nonstandard players may not work.
-- Strict VPNs or carrier NATs that block WebRTC will prevent pairing.

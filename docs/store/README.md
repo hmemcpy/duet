@@ -1,25 +1,64 @@
-# Duet store listing
+# Duet • Watch together
 
-Use the existing Chrome Web Store item. Upload the extension ZIP with `manifest.json` at the root. Keep the listing assets separate. Use `extension/icons/128.png` as the store icon, `tile.png` for the small promotion and `marquee.png` for the wide one. Choose the three screenshots for each language in numerical order.
+[Existing store item](https://chromewebstore.google.com/detail/dkafpfehocnaafipnkcmemkfpkfjkghp) · [Privacy policy](https://github.com/hmemcpy/duet/blob/main/PRIVACY.md)
+
+Use the **Entertainment** category. Chrome reads the title and short description from [manifest.json](../../extension/manifest.json). Use the English description and screenshots for the global listing. The Russian translation and images are ready for a localized slot when available. Keep the same item ID.
 
 ## English
 
-Watch a video with one friend, even when you're miles apart. Open the same video, send a private invitation and paste your friend's reply. Either of you can pause, play or skip ahead for both of you.
+Watch a video with a friend, even when you’re miles apart. If you pause to talk about a scene or rewind to catch something you missed, the video pauses or rewinds for both of you.
 
-Chat beside the video, draw on a still frame or start a call. Your mic and camera stay off until you turn them on. Each person chooses their own subtitles, volume and picture quality.
+Open the same video in both browsers. Choose “Invite someone” in Duet and send the invitation in a private chat. Your friend chooses “I have an invitation” and sends back a reply. Paste it into Duet and click “Watch together”. Keep the side panel open while you watch.
 
-Duet connects your browsers directly. You each need access to the video. Some networks block direct connections, and some sites prevent frame capture. Invitations can contain IP addresses, so share them privately. No Duet account needed.
+Chat, react or draw on a still frame right beside the video. You can start a call whenever you like. Your microphone and camera stay off until you turn each one on.
+
+You each stream the video from the original site, so you both need access to it. Choose your own subtitles, volume and picture quality. Some sites block frame capture.
+
+Duet needs access to all sites because a page can load its player from another site. It finds players locally in your browser. You can hide the “Watch together” button in Settings.
+
+Your browsers connect directly, without a Duet account. Share invitations and replies privately because they can include IP addresses. Some networks block direct connections.
 
 ## Русский
 
-Смотрите видео вдвоём, даже если вы далеко друг от друга. Откройте одно и то же видео, отправьте другу приглашение в личном сообщении и вставьте ответ. Каждый из вас может поставить видео на паузу, продолжить просмотр или перемотать сразу у обоих.
+Смотрите видео вдвоём, даже если вы далеко друг от друга. Хотите обсудить сцену или ещё раз посмотреть момент, который пропустили? Поставьте видео на паузу или отмотайте назад. То же самое произойдёт у друга.
 
-Общайтесь в чате рядом с видео, рисуйте на кадрах или созвонитесь. Микрофон и камера выключены, пока вы сами их не включите. Громкость, субтитры и качество видео каждый выбирает для себя.
+Откройте одно и то же видео в обоих браузерах. В Duet нажмите «Пригласить друга» и отправьте приглашение в личном сообщении. Друг нажмёт «У меня есть приглашение» и пришлёт ответ. Вставьте его в Duet и начните просмотр. Оставьте боковую панель открытой.
 
-Duet соединяет ваши браузеры напрямую. Вам обоим нужен доступ к видео. Некоторые сети блокируют прямое соединение, а некоторые сайты не разрешают сохранять кадры. Приглашения могут содержать IP-адреса, поэтому отправляйте их только в личной переписке. Регистрироваться в Duet не нужно.
+В чате рядом с видео можно переписываться, отправлять реакции и рисовать на кадрах. Можно и созвониться. Микрофон и камера выключены, пока вы сами их не включите по отдельности.
+
+Каждый смотрит видео на исходном сайте, поэтому доступ к нему нужен обоим. Субтитры, громкость и качество каждый выбирает для себя. Некоторые сайты не разрешают сохранять кадры.
+
+Плеер может загружаться с другого сайта, поэтому Duet нужен доступ ко всем сайтам. Поиск плееров происходит в вашем браузере. Кнопку «Смотреть вместе» можно скрыть в настройках.
+
+Браузеры соединяются напрямую. Регистрироваться в Duet не нужно. В приглашении и ответе могут быть IP-адреса, поэтому отправляйте их только в личной переписке. Некоторые сети блокируют прямые соединения.
 
 ## Review instructions
 
-Use two separate browser profiles. Duet requires website access to sync players embedded from other sites. Choose a display name in each profile. Leave camera and microphone off. In both profiles, open the same ordinary HTML5 video and click Duet. Choose **Invite someone** in the first profile, then **Copy invite**. In the other, choose **I have an invitation**, paste it and select **Create reply**. Copy the reply back into the first panel and click **Watch together**. Leave both panels open. Pause, seek, send a message and leave. No login or subscription is required for Duet.
+Use two browser profiles with Duet installed. Keep site access set to “On all sites”. Enter a different display name in each profile and click Done. Skip device tests. Open the same ordinary HTML5 video in each profile and click Duet in both toolbars. Keep both panels open.
 
-[Privacy policy](https://github.com/hmemcpy/duet/blob/main/PRIVACY.md)
+1. In the first profile, choose Invite someone, then Copy invite.
+2. In the second, choose I have an invitation, paste it and select Create reply. Copy the reply.
+3. In the first, paste the reply and click Watch together.
+4. Play, pause and seek from either side. Send a chat message. Choose Leave to end the session.
+
+No Duet login or subscription is required. Microphone and camera access are optional.
+
+## Permission justifications
+
+- **Single purpose** - Two people watch the same web video in sync, with chat, reactions, still frames and optional calls alongside the video.
+- **sidePanel** - Keeps the invitation, reply, playback controls, chat and optional call controls beside the selected video.
+- **Host permissions** - A page can embed a video from a different origin. Duet needs HTTP and HTTPS access to discover players across sites and frames, show the Watch together button and control the selected player. Discovery runs locally. A user can hide the button per site or disable it in Settings.
+- **scripting** - Runs packaged scripts to detect players, apply playback controls and capture supported frames when the user requests a still or enables recent stills.
+- **webNavigation** - Locates frames within the selected tab so Duet can find an embedded player.
+- **storage** - Saves the display name, language, button preferences, hidden sites and mutually saved friendships locally, including pairing keys for encrypted return invitations.
+
+Remove the old activeTab justification. The extension uses packaged code. Check the [privacy policy](../../PRIVACY.md) against the submitted version before certifying disclosures. It covers shared names, communications, website content and network information including IP addresses.
+
+## Artwork
+
+Use [128.png](../../extension/icons/128.png) for the store icon, [tile.png](tile.png) for the 440 × 280 promotion and [marquee.png](marquee.png) for the 1400 × 560 promotion. Upload the 1280 × 800 screenshots in order.
+
+| Language | Watch together | Exchange an invitation | Chat during playback |
+| --- | --- | --- | --- |
+| English | [1](en-1.png) | [2](en-2.png) | [3](en-3.png) |
+| Russian | [1](ru-1.png) | [2](ru-2.png) | [3](ru-3.png) |

@@ -504,15 +504,14 @@ article.group {
 #sites {
   margin-bottom: 10px;
 }
-.options section + p {
-  margin-top: 14px;
+.options h2 + p {
+  margin: 6px 0 0;
 }
 .options button {
   padding: 7px 10px;
 }
 .options #done {
-  width: auto;
-  min-width: 110px;
+  margin-top: 14px;
 }
 input[type="checkbox"] {
   vertical-align: middle;

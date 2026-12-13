@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Duet</title>
+    <title data-ru="Настройки Duet">Duet settings</title>
     <link rel="stylesheet" href="panel.css" />
     <script defer src="access.js"></script>
   </head>
@@ -20,10 +20,11 @@
       <h2 data-ru="Доступ к сайтам">Website access</h2>
       <section>
         <p
-          data-ru="Для синхронизации нужен доступ ко всем сайтам: плеер может загружаться с другого сайта."
+          data-ru="Плеер может загружаться с другого сайта. Duet нужен доступ ко всем сайтам, чтобы находить плееры в браузере и синхронизировать выбранное видео."
         >
-          Duet needs access to all websites to sync videos, including players
-          embedded from other sites.
+          A video player can come from a different site than the page you’re on.
+          Duet needs access to all sites to find players in your browser and
+          sync the video you choose.
         </p>
         <small id="siteStatus" role="status"></small>
         <button id="sites" hidden data-ru="Открыть настройки Chrome ↗">
@@ -44,7 +45,23 @@
           Restore hidden sites
         </button>
       </section>
+      <button
+        id="done"
+        form="profile"
+        name="action"
+        value="done"
+        class="primary"
+        data-ru="Готово"
+      >
+        Done
+      </button>
       <h2 data-ru="Звонки · по желанию">Optional calls</h2>
+      <p
+        data-ru="Можно сразу нажать «Готово». При проверке устройство включается на секунду. Друг вас не увидит и не услышит."
+      >
+        You can skip these tests. Each test briefly turns on one device. Your
+        friend won’t see or hear you.
+      </p>
       <section>
         <div class="row">
           <h3 data-ru="Микрофон">Microphone</h3>
@@ -52,8 +69,8 @@
             Test microphone
           </button>
         </div>
-        <p data-ru="Разговаривайте во время просмотра.">
-          Talk while you watch.
+        <p data-ru="В звонке включите микрофон, когда захотите поговорить.">
+          Turn on your mic in a call when you want to talk.
         </p>
         <small id="audioStatus" role="status"></small
         ><button
@@ -70,8 +87,8 @@
           <h3 data-ru="Камера">Camera</h3>
           <button id="video" data-ru="Проверить камеру">Test camera</button>
         </div>
-        <p data-ru="Смотрите на реакцию друг друга.">
-          See each other’s reactions.
+        <p data-ru="Включите камеру в звонке, когда захотите показаться другу.">
+          Turn on your camera in a call when you want to be seen.
         </p>
         <small id="videoStatus" role="status"></small
         ><button
@@ -83,22 +100,6 @@
           Open Chrome camera settings ↗
         </button>
       </section>
-      <p
-        data-ru="Проверка сразу отключает устройство. До вашего согласия в звонке звук и видео не передаются."
-      >
-        Tests stop immediately. Nothing is shared until you switch on a device
-        during a call.
-      </p>
-      <button
-        id="done"
-        form="profile"
-        name="action"
-        value="done"
-        class="primary"
-        data-ru="Готово"
-      >
-        Done
-      </button>
     </main>
   </body>
 </html>
