@@ -6,11 +6,14 @@ item=dkafpfehocnaafipnkcmemkfpkfjkghp
 base=https://chromewebstore.googleapis.com
 path="v2/publishers/$CWS_PUBLISHER_ID/items/$item"
 request() {
-  curl --silent --show-error --fail-with-body --max-time 90 \
-    -H "Authorization: Bearer ${CWS_TOKEN:?Missing Google access token}" "$@" || {
+  local response
+  response=$(curl --silent --show-error --fail-with-body --max-time 90 \
+    -H "Authorization: Bearer ${CWS_TOKEN:?Missing Google access token}" "$@") || {
+      jq -c '.error | {code, status, message, details}' <<<"$response" >&2
       echo 'Store request failed. Check status before retrying.' >&2
       return 1
     }
+  printf '%s\n' "$response"
 }
 status() {
   request "$base/$path:fetchStatus" | jq -e --arg item "$item" 'select(.itemId == $item)'
@@ -61,6 +64,7 @@ case "$MODE" in
       state=$(status | jq -r .lastAsyncUploadState)
     done
     [[ $state == SUCCEEDED ]] || { echo "Upload not confirmed: $state" >&2; exit 1; }
+    echo "Upload confirmed for $VERSION. Submitting for review." >&2
     if [[ $MODE == stage-for-review ]]; then publish=STAGED_PUBLISH; fi
     ;;
   *) exit 1 ;;
