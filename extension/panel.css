@@ -158,6 +158,29 @@ main {
   padding: 20px;
   overflow: auto;
 }
+#setup:has(#pair[hidden])::before,
+#profile::before {
+  content: "";
+  display: block;
+  background: url("night.svg") center 62% / cover no-repeat;
+  aspect-ratio: 9 / 5;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+#setup:has(#pair[hidden])::before {
+  max-height: min(26dvh, 220px);
+  width: 100%;
+}
+@media (min-width: 480px) {
+  #profile::before {
+    float: right;
+    width: 28%;
+    margin: 0 0 14px 16px;
+  }
+  #profile .row {
+    clear: right;
+  }
+}
 h1,
 h2,
 h3,
