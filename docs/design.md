@@ -18,4 +18,4 @@ The invitation format, playback messages, chat and separate call negotiation sta
 
 ## Discovery depends on Chrome access
 
-On permitted sites the content script looks for visible, finite videos at least 160 × 90 pixels in each frame. It favors larger, playing videos. A page can contain several frames, and ads or custom players can fool the selection. The Chrome toolbar remains available without broad site access. Discovery alone never opens a session or sends a frame.
+Duet requires website access at installation so it can reach players embedded from other sites. If Chrome restricts access, the panel directs the user to restore it before pairing. The content script looks for visible, finite videos at least 160 × 90 pixels in each frame. It favors larger, playing videos. A page can contain several frames, and ads or custom players can fool the selection. Discovery alone never opens a session or sends a frame.

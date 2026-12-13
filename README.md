@@ -17,13 +17,15 @@ No Duet account, pairing server or relay.
 3. Choose the folder containing `manifest.json`: `Duet` from the install ZIP or `extension` from the build. Keep that folder in place.
 4. Repeat on your partner's browser.
 
+Duet requires **On all sites** access because a video player can come from a different website than the page you’re watching. If Chrome restricts access, open Duet’s extension settings and change **Site access** to **On all sites**. Camera and microphone access stay separate and optional.
+
 Choose the name your friend will see, then click **Done**. You can change it in **Settings**. Duet follows your browser language or lets you choose English or Russian.
 
 ![Duet asks for a name and offers separate website, microphone and camera controls](docs/settings.png)
 
 ## Watch together
 
-1. Both of you open the same video and click Duet in Chrome. If you allowed website access, you can also click **Watch together** on a supported video. Use × to hide that button on this site or turn it off in Settings.
+1. Both of you open the same video and click Duet in Chrome or **Watch together** on the video. Use × to hide that button on this site or turn it off in Settings.
 2. Choose **Invite someone**, then **Copy invite**. Send it in a private chat. Keep the panel open.
 3. Your friend chooses **I have an invitation**, pastes the invite, creates a reply and sends it back. Either of you can use a QR image instead of text.
 4. Paste their reply and choose **Watch together**. Either of you can press play. **Leave** or close the panel to end the session.
@@ -76,7 +78,7 @@ See [design and protocol notes](docs/design.md) for the interaction rules and co
 
 `npm run check` runs strict TypeScript checks. For `npm test`, install FFmpeg and set `CHROME` to Chrome for Testing. The journey uses two isolated profiles, a local video, real WebRTC and browser permission controls. It opens the panel HTML in tabs. Set `DUET_TEST_DEVICES=1` only on a machine where you want the test to use a real microphone and camera.
 
-After building, run `npx tsx --test test/discovery.ts` on a desktop. Approve website access in the temporary Chrome window. The test adds, removes and resizes videos, hides and restores the button, then revokes access. To check the native panel yourself, click **Watch together** on a video before revoking access.
+After building, run `npx tsx --test test/discovery.ts` on a desktop. The test adds, removes and resizes videos, hides and restores the button, then restricts and restores site access in Chrome.
 
 ## Device access
 
@@ -85,5 +87,5 @@ If Chrome blocks capture, choose **Set up device access** in the call or right-c
 ## Limitations
 
 - Both people need access to the page — Duet syncs state, it doesn't stream.
-- For an embedded player, start the video first and grant access only to its listed site. Restricted pages, protected playback and nonstandard players may not work.
+- For an embedded player, start the video first. Restricted pages, protected playback and nonstandard players may not work.
 - Strict VPNs or carrier NATs that block WebRTC will prevent pairing.

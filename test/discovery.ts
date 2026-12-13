@@ -6,8 +6,7 @@ import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { once } from "node:events";
 
-// Chrome owns the optional host permission dialog. Run separately on a desktop.
-test("Watch together follows video, dismissal and site permission", async (t) => {
+test("Watch together follows video, dismissal and display preferences", async (t) => {
   const video = execFileSync("ffmpeg", [
     "-loglevel",
     "error",
@@ -58,15 +57,13 @@ test("Watch together follows video, dismissal and site permission", async (t) =>
   assert.ok(browser);
   const cdp = await browser.newBrowserCDPSession();
   const installed = context.waitForEvent("page");
-  await cdp.send("Extensions.loadUnpacked", { path: resolve("extension") });
+  const { id } = await cdp.send("Extensions.loadUnpacked", {
+    path: resolve("extension"),
+  });
   const settings = await installed;
   await settings.getByLabel("What should we call you?").fill("Alex");
   await settings.getByText("Save name").click();
-  console.log("Approve website access in the temporary Chrome window.");
-  await settings.getByText("Allow all sites").click();
-  await settings
-    .getByText("Allowed on all websites")
-    .waitFor({ timeout: 60000 });
+  await settings.getByText("Allowed on all websites").waitFor();
   await page.bringToFront();
   const toolbar = page.locator("html > div");
   await page.evaluate(() => {
@@ -95,8 +92,21 @@ test("Watch together follows video, dismissal and site permission", async (t) =>
   await page.bringToFront();
   await toolbar.waitFor();
   await settings.bringToFront();
-  await settings.getByText("Remove access").click();
-  await settings.getByText("Only when you click Duet").waitFor();
+  await settings.getByRole("checkbox").uncheck();
   await page.bringToFront();
   await toolbar.waitFor({ state: "detached" });
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${id}/panel.html`);
+  await panel.waitForSelector("#create");
+  const details = await context.newPage();
+  await details.goto(`chrome://extensions/?id=${id}`);
+  await details.selectOption("#hostAccess", "ON_CLICK");
+  await panel.waitForSelector("#restricted");
+  await settings.waitForSelector("#sites");
+  assert.ok(await settings.isDisabled("#done"));
+  assert.ok(!(await panel.isVisible("#create")));
+  await details.selectOption("#hostAccess", "ON_ALL_SITES");
+  await panel.waitForSelector("#create");
+  await settings.getByText("Allowed on all websites").waitFor();
+  assert.ok(await settings.isEnabled("#done"));
 });

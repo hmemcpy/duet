@@ -239,8 +239,7 @@ aside,
 #join,
 #returnCode,
 #input,
-#attach,
-#player-access button {
+#attach {
   margin-top: 10px;
 }
 #friends {
@@ -498,6 +497,12 @@ article.group {
 }
 .options section p {
   margin: 4px 0;
+}
+.options section .row {
+  flex-wrap: wrap;
+}
+#sites {
+  margin-bottom: 10px;
 }
 .options section + p {
   margin-top: 14px;

@@ -2,6 +2,14 @@ import { Context, Effect, Layer, Schema as S } from "effect";
 import { DisplayName } from "./protocol";
 
 export const Language = S.Literals(["", "en", "ru"]);
+export const websiteAccess = Effect.tryPromise(() =>
+  chrome.permissions.contains({ origins: ["https://*/*", "http://*/*"] }),
+).pipe(Effect.orElseSucceed(() => false));
+export function openSiteSettings() {
+  return chrome.tabs.create({
+    url: `chrome://extensions/?id=${chrome.runtime.id}`,
+  });
+}
 const Preferences = S.Struct({
   name: S.optionalKey(DisplayName),
   language: S.optionalKey(Language),

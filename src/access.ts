@@ -3,7 +3,13 @@ import { BrowserHost } from "effect/ui/html";
 import { acquire } from "./device";
 import { element as $, field } from "./dom";
 import { Profile } from "./profile";
-import { Language, readSettings, saveSettings } from "./preferences";
+import {
+  Language,
+  openSiteSettings,
+  readSettings,
+  saveSettings,
+  websiteAccess,
+} from "./preferences";
 import { localize, t } from "./language";
 
 async function setup() {
@@ -39,23 +45,17 @@ async function setup() {
   }
   chrome.storage.onChanged.addListener(hiddenSites);
   void hiddenSites();
-  const broad = { origins: ["https://*/*", "http://*/*"] };
+  $("sites").onclick = openSiteSettings;
   async function sites() {
-    const allowed = await chrome.permissions.contains(broad);
-    const { origins = [] } = await chrome.permissions.getAll();
+    const allowed = await Effect.runPromise(websiteAccess);
+    field("done", HTMLButtonElement).disabled = !allowed;
+    $("sites").hidden = allowed;
     $("siteStatus").textContent = allowed
       ? t("Allowed on all websites", "Разрешено на всех сайтах")
-      : origins.length
-        ? t("Allowed on selected websites", "Разрешено на выбранных сайтах")
-        : t("Only when you click Duet", "Только при нажатии Duet");
-    $("sites").textContent = allowed
-      ? t("Remove access", "Отозвать доступ")
-      : t("Allow all sites", "Разрешить все сайты");
-    $("sites").onclick = async () => {
-      if (allowed) await chrome.permissions.remove(broad);
-      else await chrome.permissions.request(broad);
-      await sites();
-    };
+      : t(
+          "In Chrome, set Site access to “On all sites” to finish setup.",
+          "Чтобы завершить настройку, выберите «На всех сайтах» в настройках доступа Chrome.",
+        );
   }
   chrome.permissions.onAdded.addListener(sites);
   chrome.permissions.onRemoved.addListener(sites);

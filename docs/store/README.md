@@ -20,6 +20,6 @@ Duet соединяет ваши браузеры напрямую. Вам об�
 
 ## Review instructions
 
-Use two separate browser profiles. Choose a display name in each. Skip optional permissions. In both profiles, open the same ordinary HTML5 video and click Duet. Choose **Invite someone** in the first profile, then **Copy invite**. In the other, choose **I have an invitation**, paste it and select **Create reply**. Copy the reply back into the first panel and click **Watch together**. Leave both panels open. Pause, seek, send a message and leave. No login or subscription is required for Duet.
+Use two separate browser profiles. Duet requires website access to sync players embedded from other sites. Choose a display name in each profile. Leave camera and microphone off. In both profiles, open the same ordinary HTML5 video and click Duet. Choose **Invite someone** in the first profile, then **Copy invite**. In the other, choose **I have an invitation**, paste it and select **Create reply**. Copy the reply back into the first panel and click **Watch together**. Leave both panels open. Pause, seek, send a message and leave. No login or subscription is required for Duet.
 
 [Privacy policy](https://github.com/hmemcpy/duet/blob/main/PRIVACY.md)

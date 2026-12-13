@@ -3,7 +3,7 @@ import { localize, t } from "./language";
 import { selectVideo } from "./selection";
 import { BrowserHost } from "effect/ui/html";
 import { contacts, Home, HomeMessage } from "./home";
-import { readSettings } from "./preferences";
+import { openSiteSettings, readSettings, websiteAccess } from "./preferences";
 import { typing } from "./presence";
 import { Effect, Exit, Option, Schedule, Schema, Scope } from "effect";
 import {
@@ -86,6 +86,23 @@ Effect.runPromise(
   Effect.gen(function* () {
     const prefs = yield* readSettings;
     localize(prefs.language);
+    function refreshAccess() {
+      if (!connected && $("pair").hidden) location.reload();
+    }
+    chrome.permissions.onAdded.addListener(refreshAccess);
+    chrome.permissions.onRemoved.addListener(refreshAccess);
+    yield* Effect.addFinalizer(() =>
+      Effect.sync(() => {
+        chrome.permissions.onAdded.removeListener(refreshAccess);
+        chrome.permissions.onRemoved.removeListener(refreshAccess);
+      }),
+    );
+    if (!(yield* websiteAccess)) {
+      $("restricted").hidden = false;
+      $("siteSettings").onclick = openSiteSettings;
+      document.body.hidden = false;
+      return;
+    }
     myName = prefs.name;
     const root = yield* BrowserHost.mountEffect(
       Home,
@@ -304,7 +321,6 @@ function lost(left = false) {
     presence.close();
     Effect.runFork(Scope.close(watch, Exit.void));
     calls?.close();
-    $("player-access").replaceChildren();
     connected = false;
     $("friendBar").hidden = true;
     apply(true);
@@ -653,8 +669,6 @@ let attaching = false;
 async function attach() {
   if (port || !connected || attaching) return;
   attaching = true;
-  const access = $("player-access");
-  access.replaceChildren();
   try {
     const selection = await Effect.runPromise(selectVideo);
     if (!connected) return;
@@ -673,38 +687,13 @@ async function attach() {
       });
       return;
     }
-    const blocked = selection.sites;
-    if (blocked.size) record("permission needed", blocked.size);
-    else record("no video");
-    for (const site of blocked) {
-      const button = document.createElement("button");
-      button.textContent = `${t("Allow video on", "Разрешить видео на")} ${new URL(site).host}`;
-      button.onclick = async () => {
-        try {
-          const granted = await chrome.permissions.request({
-            origins: [`${site}/*`],
-          });
-          record(granted ? "permission granted" : "permission denied");
-          if (granted) await attach();
-        } catch {
-          record("permission failed");
-          notify(
-            t(
-              "Could not request access to this player.",
-              "Нет доступа к плееру.",
-            ),
-          );
-        }
-      };
-      access.append(button);
-    }
-    if (!blocked.size)
-      notify(
-        t(
-          "Start a video on this page, then try again.",
-          "Запустите видео и повторите.",
-        ),
-      );
+    record("no video");
+    notify(
+      t(
+        "Start a video on this page, then try again.",
+        "Запустите видео и повторите.",
+      ),
+    );
   } catch {
     record("attach failed");
     notify(
@@ -793,7 +782,6 @@ chrome.runtime?.onConnect.addListener((p) => {
       send({ type: "ready", ready: true });
       $("play").hidden = $("controls").hidden = false;
       $("attach").hidden = true;
-      $("player-access").replaceChildren();
     }
     if (partnerReady && (m.type === "action" || m.type === "buffer"))
       send({ ...local, type: m.type });

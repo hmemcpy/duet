@@ -3,7 +3,7 @@ import { findVideo } from "./video";
 
 type Selection = Data.TaggedEnum<{
   Found: { readonly target: chrome.scripting.InjectionTarget };
-  Missing: { readonly sites: ReadonlySet<string> };
+  Missing: {};
   Unavailable: {};
 }>;
 export const Selection = Data.taggedEnum<Selection>();
@@ -31,7 +31,6 @@ const browser = Layer.effect(
       const main = frames?.find((f) => f.frameId === 0);
       if (!frames || !main || !/^https?:/.test(main.url))
         return Selection.Unavailable();
-      const sites = new Set<string>();
       let best = 0,
         winner: chrome.scripting.InjectionTarget | undefined;
       for (const frame of frames) {
@@ -41,19 +40,14 @@ const browser = Layer.effect(
         const result = yield* Effect.tryPromise(() =>
           chrome.scripting.executeScript({ target, func: findVideo }),
         ).pipe(Effect.option);
-        if (result._tag === "None") {
-          if (/^https?:/.test(frame.url)) sites.add(new URL(frame.url).origin);
-          continue;
-        }
+        if (result._tag === "None") continue;
         const score = result.value[0]?.result?.score ?? 0;
         if (score > best) {
           best = score;
           winner = target;
         }
       }
-      return winner
-        ? Selection.Found({ target: winner })
-        : Selection.Missing({ sites });
+      return winner ? Selection.Found({ target: winner }) : Selection.Missing();
     });
     const select = Effect.fn("Videos.select")(() =>
       query().pipe(

@@ -20,6 +20,22 @@
       </details>
     </header>
     <main id="setup">
+      <section id="restricted" hidden>
+        <h1 data-ru="Разрешите доступ к сайтам">Allow website access</h1>
+        <p
+          data-ru="Чтобы Duet мог синхронизировать встроенные видео, выберите «На всех сайтах» в настройках доступа Chrome."
+        >
+          To sync embedded videos, set Duet’s site access to “On all sites” in
+          Chrome.
+        </p>
+        <button
+          class="primary"
+          id="siteSettings"
+          data-ru="Открыть настройки Chrome ↗"
+        >
+          Open Chrome settings ↗
+        </button>
+      </section>
       <div id="home"></div>
       <section id="pair" hidden>
         <button id="back" class="link" data-ru="← Начать заново">
@@ -77,7 +93,6 @@
           ><button id="play" class="link" hidden></button>
         </div>
         <button id="attach" data-ru="Смотреть эту вкладку">Use this tab</button>
-        <div id="player-access"></div>
         <div id="friendBar" hidden>
           <button id="addFriend" class="link" data-ru="+ Добавить в друзья">
             + Add friend

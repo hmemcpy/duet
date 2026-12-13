@@ -29,8 +29,14 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     ],
     { maxBuffer: 5000000 },
   );
-  const server = createServer((_, res) => {
+  const server = createServer((req, res) => {
     res.setHeader("Content-Type", "text/html");
+    if (req.url === "/embed") {
+      res.end(
+        `<iframe width="640" height="360" src="http://localhost:${port}/"></iframe>`,
+      );
+      return;
+    }
     res.end(
       `<video muted controls src="data:video/webm;base64,${video.toString("base64")}"></video>`,
     );
@@ -44,7 +50,12 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   assert.ok(address && typeof address === "object");
   const { port } = address;
   const physical = process.env.DUET_TEST_DEVICES === "1";
-  async function viewer(timezoneId: string, name: string, width: number) {
+  async function viewer(
+    timezoneId: string,
+    name: string,
+    width: number,
+    path: "/" | "/embed",
+  ) {
     const context = await chromium.launchPersistentContext("", {
       ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}),
       timezoneId,
@@ -59,8 +70,13 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     context.on("weberror", (e) => console.error(e.error()));
     const page = context.pages()[0];
     assert.ok(page);
-    await page.goto(`http://127.0.0.1:${port}/`);
-    await page.waitForFunction(
+    await page.goto(`http://127.0.0.1:${port}${path}`);
+    const player =
+      path === "/embed"
+        ? page.frame({ url: `http://localhost:${port}/` })
+        : page.mainFrame();
+    assert.ok(player);
+    await player.waitForFunction(
       () => (document.querySelector("video")?.readyState ?? 0) >= 2,
     );
     const browser = context.browser();
@@ -72,6 +88,8 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     });
     const welcome = await installed;
     await welcome.waitForURL("**/access.html");
+    await welcome.getByText("Allowed on all websites").waitFor();
+    assert.equal(await welcome.getByText("Not yet requested").count(), 2);
     const profileName = welcome.getByLabel("What should we call you?");
     await profileName.fill("   ");
     await profileName.press("Enter");
@@ -106,7 +124,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
         setting,
         origin: `chrome-extension://${id}`,
       });
-    return { page, panel, permission };
+    return { page, player, panel, permission };
   }
   const screenshot = async (p: Page, name: string) => {
     assert.ok(
@@ -121,8 +139,8 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
       });
   };
   const [a, b] = await Promise.all([
-    viewer("Asia/Jerusalem", "Alex", 400),
-    viewer("Europe/Moscow", "Samira", 320),
+    viewer("Asia/Jerusalem", "Alex", 400, "/embed"),
+    viewer("Europe/Moscow", "Samira", 320, "/"),
   ]);
   await a.panel.getByText("Watch this together").waitFor();
   await screenshot(a.panel, "home");
@@ -199,23 +217,23 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await a.panel.getByText("Friends · Sam").waitFor();
   await b.panel.getByText("Friends · Alex").waitFor();
   await a.panel.check("#history");
-  await a.page.evaluate(() => document.querySelector("video")?.play());
-  await b.page.waitForFunction(
+  await a.player.evaluate(() => document.querySelector("video")?.play());
+  await b.player.waitForFunction(
     () => (document.querySelector("video")?.currentTime ?? 0) > 1.4,
   );
-  await b.page.evaluate(() => {
+  await b.player.evaluate(() => {
     const v = document.querySelector("video");
     if (!v) throw Error("Missing video");
     v.volume = 0.25;
     v.pause();
     v.currentTime = 12;
   });
-  await a.page.waitForFunction(() => {
+  await a.player.waitForFunction(() => {
     const v = document.querySelector("video");
     return v?.paused && Math.abs(v.currentTime - 12) < 0.1;
   });
   assert.equal(
-    await a.page.evaluate(() => document.querySelector("video")?.volume),
+    await a.player.evaluate(() => document.querySelector("video")?.volume),
     1,
   );
   const composer = b.panel.getByRole("textbox", { name: "Message" });
@@ -320,7 +338,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   assert.equal(await b.panel.locator("article img").count(), 1);
   assert.equal(await a.panel.locator("article img").count(), 2);
   await b.panel.click("article:last-child small button[title]");
-  await a.page.waitForFunction(
+  await a.player.waitForFunction(
     () => (document.querySelector("video")?.currentTime ?? Infinity) < 2,
   );
   await a.panel.click("#dial");
@@ -422,7 +440,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
       true,
     );
   await b.panel.click("#play");
-  await a.page.waitForFunction(
+  await a.player.waitForFunction(
     () => document.querySelector("video")?.paused === false,
   );
   const log = await exportLog(b.panel);
@@ -438,7 +456,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await composer.fill("Private");
   await a.panel.getByText("Sam is typing…").waitFor();
   await b.panel.click("#leave");
-  await a.page.waitForFunction(() => document.querySelector("video")?.paused);
+  await a.player.waitForFunction(() => document.querySelector("video")?.paused);
   await a.panel.getByText(/^(Sam left|Disconnected)$/).waitFor();
   assert.equal(await a.panel.textContent("#typing"), "");
   assert.match(await exportLog(a.panel), /connection lost/);
