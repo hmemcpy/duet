@@ -4,7 +4,7 @@ Watch a video with a friend. Pause to talk about a scene and it pauses for both 
 
 Chat, draw on a still frame or start a call beside the video. Your mic and camera stay off until you turn them on.
 
-![Duet’s Watch together button over NASA’s Earthrise video on YouTube, with the invitation panel open in Chrome](docs/youtube.jpg)
+![Duet chat beside NASA’s Earthrise on YouTube, with the shared frame and player both at 5:21](docs/youtube.jpg)
 
 ## Get started
 
