@@ -62,3 +62,19 @@ Use [128.png](../../extension/icons/128.png) for the store icon, [tile.png](tile
 | --- | --- | --- | --- |
 | English | [1](en-1.png) | [2](en-2.png) | [3](en-3.png) |
 | Russian | [1](ru-1.png) | [2](ru-2.png) | [3](ru-3.png) |
+
+## Release Duet
+
+Use [Release Duet](https://github.com/hmemcpy/duet/actions/workflows/release.yml) on `main`. Pushes and pull requests only run tests. For a new package, enter a higher version such as `1.2` or `1.2.1`.
+
+| Action | Result |
+| --- | --- |
+| `build-only` (default) | Download the tested ZIP from the run. No repository or store changes. |
+| `status` | Check the published and submitted revisions. No version needed. |
+| `stage-for-review` | Submit for review and hold the approved update for a separate release. |
+| `publish-on-approval` | Submit for review and let Google publish when approved. |
+| `publish-approved` | Publish the specified staged version without rebuilding or uploading it. |
+
+Both submission modes record the version on `main`, tag it and attach the tested ZIP to a GitHub Release after the store accepts the submission. A GitHub Release does not mean Google has approved the update. If submission stops midway, check `status` and the dashboard before retrying. The workflow never cancels a submission.
+
+Store actions use [Google Workload Identity Federation](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) and a [publisher service account](https://developer.chrome.com/docs/webstore/service-accounts). Set the repository variables `CWS_PROVIDER` (full provider resource name), `CWS_SERVICE_ACCOUNT` (email) and `CWS_PUBLISHER_ID`. Limit the Google trust rule to this repository, the release workflow on `main` and manual dispatches. Do not store a Google private key.
