@@ -319,6 +319,37 @@ body {
   align-items: center;
 }
 
+.remote {
+  max-width: 47ch;
+  margin: 12px auto 6px;
+  font-size: clamp(17px, 2vw, 21px);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.details {
+  margin: clamp(38px, 6vw, 72px) auto 0;
+  width: fit-content;
+  list-style: none;
+  font-size: clamp(16px, 1.8vw, 20px);
+  line-height: 1.5;
+}
+.details li {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  text-wrap: pretty;
+}
+.details li + li { margin-top: 12px; }
+.details li::before {
+  content: "";
+  width: .75em;
+  height: .75em;
+  flex: none;
+  background: #7cead1;
+  clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+}
+
 .hero-title-wrap {
   overflow: hidden;
   padding-bottom: 4px;
@@ -616,36 +647,27 @@ body {
 #watch {
   position: absolute;
   left: 50%;
-  bottom: 16%;
-  transform: translateX(-50%);
-  box-shadow: 0 4px 24px #00161966;
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  margin-top: 20px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: clamp(48px, 15%, 110px);
+  aspect-ratio: 1;
+  border: 1px solid #d4fff2b3;
+  border-radius: 50%;
+  background: #83f1d9;
+  color: #0d292e;
+  box-shadow: 0 8px 32px #03131559;
   cursor: pointer;
-  border: 0;
-  background: #7cead1;
-  color: var(--bg-top);
-  font: inherit;
-  font-size: 18px;
-  font-weight: 600;
-  border-radius: 40px;
-  padding: 14px 24px;
-  white-space: nowrap;
-  flex: none;
 }
-#watch:hover {
-  background: #a4f5e2;
+#watch svg {
+  width: 40%;
+  height: auto;
+  margin-left: 4%;
 }
-#watch:active {
-  background: #64d7bd;
-}
-#watch span:last-child {
-  opacity: 0.78;
-  font-size: 14px;
-  font-weight: 500;
-}
+#watch:hover { background: #adffeb; }
+#watch:active { background: #61d2b8; }
+#watch:focus-visible { border-radius: 50%; }
 #promo {
   width: min(100%, 860px);
   margin: auto;
@@ -697,7 +719,7 @@ body {
   --rail: 96px;
   list-style: none;
   position: relative;
-  margin: clamp(64px, 9vw, 124px) auto 0;
+  margin: clamp(52px, 6vw, 80px) auto 0;
   padding-bottom: 76px;
 }
 .journey::before {
@@ -806,10 +828,10 @@ body {
 .call {
   aspect-ratio: 1.09;
 }
-.drawing {
+.frame {
   aspect-ratio: 1;
 }
-.drawing img {
+.frame img {
   transform: translateY(-44.12%);
 }
 .shared-frame {
@@ -882,12 +904,6 @@ body {
   }
   .site-footer {
     margin-top: 42px;
-  }
-  #watch {
-    font-size: 15px;
-    padding: 11px 16px;
-    bottom: 9%;
-    gap: 8px;
   }
   #promo-title {
     font-size: 12px;
