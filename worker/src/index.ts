@@ -1,3 +1,4 @@
+import { promo } from "./promo";
 import { Result, Schema as S } from "effect";
 import { Invitation } from "./invitation";
 import { page } from "./join";
@@ -6,7 +7,7 @@ export { Invitation };
 
 // 64 KiB of payload, a 12-byte IV and a 16-byte tag, as unpadded base64url,
 // wrapped in {"data":"..."}. Nothing larger is read or kept.
-type Env = { INVITATIONS: DurableObjectNamespace<Invitation> };
+type Env = { ASSETS: Fetcher; INVITATIONS: DurableObjectNamespace<Invitation> };
 
 const maxBody = Math.ceil(((65536 + 28) * 4) / 3) + 11;
 const extension = "chrome-extension://dkafpfehocnaafipnkcmemkfpkfjkghp";
@@ -63,6 +64,11 @@ function reply(
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
+    if (
+      pathname === "/duet.mp4" &&
+      (request.method === "GET" || request.method === "HEAD")
+    )
+      return promo(request, env.ASSETS);
     // The landing page is the same for every invitation and never wakes one.
     if (
       (request.method === "GET" || request.method === "HEAD") &&

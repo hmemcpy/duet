@@ -3,7 +3,7 @@
   // Keep the previous public address reachable for earlier trial builds.
   "name": "duet-signaling",
   "main": "src/index.ts",
-  "assets": { "directory": "./public" },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/duet.mp4"] },
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "routes": [{ "pattern": "getduet.link", "custom_domain": true }],

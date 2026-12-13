@@ -367,3 +367,14 @@ describe("extension client", () => {
     }
   });
 });
+
+it("serves the promo in seekable ranges", async () => {
+  const get = (range: string) => send("/duet.mp4", { headers: { range } });
+  const header = await get("bytes=4-7");
+  expect(header.status).toBe(206);
+  expect(new TextDecoder().decode(await header.arrayBuffer())).toBe("ftyp");
+  expect(header.headers.get("Content-Range")).toMatch(/^bytes 4-7\/[0-9]+$/);
+  const tail = await get("bytes=-9");
+  expect((await tail.arrayBuffer()).byteLength).toBe(9);
+  expect((await get("bytes=999999999-")).status).toBe(416);
+});

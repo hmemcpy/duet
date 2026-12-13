@@ -71,28 +71,6 @@
         el.classList.add("is-in");
       });
     }
-
-    // Duet icon 85% scroll drift
-    const duetIcon = document.getElementById("duet-icon");
-    if (duetIcon) {
-      let ticking = false;
-      function updateDrift() {
-        const y = Math.max(0, Math.min(window.scrollY, 900));
-        duetIcon.style.transform =
-          "translate3d(0, " + (y * 0.15).toFixed(1) + "px, 0)";
-        ticking = false;
-      }
-      window.addEventListener(
-        "scroll",
-        function () {
-          if (!ticking) {
-            requestAnimationFrame(updateDrift);
-            ticking = true;
-          }
-        },
-        { passive: true },
-      );
-    }
   } else {
     sizePillBorder(false);
   }
@@ -104,6 +82,8 @@
   // English / Russian language toggle
   const copy = {
     en: {
+      watch: "Watch Duet",
+      close: "Close",
       title: "Duet — Wanna watch a movie?",
       navGithub: "GitHub",
       navPrivacy: "Privacy",
@@ -125,6 +105,8 @@
       toggleLabel: "RU",
     },
     ru: {
+      watch: "Смотреть ролик",
+      close: "Закрыть",
       title: "Duet — Посмотрим кино?",
       navGithub: "GitHub",
       navPrivacy: "Приватность",
@@ -154,6 +136,9 @@
     const dict = copy[lang];
     if (!dict) return;
     currentLang = lang;
+    for (const track of video.textTracks)
+      track.mode =
+        lang === "ru" && track.language === "ru" ? "showing" : "disabled";
     document.documentElement.lang = lang;
     document.title = dict.title;
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
@@ -174,6 +159,20 @@
       applyLang(currentLang === "en" ? "ru" : "en");
     });
   }
+  const promo = document.querySelector("#promo");
+  const video = promo.querySelector("video");
+  document.querySelector("#watch").onclick = () => {
+    promo.showModal();
+    if (timer) pause();
+    video.play().catch(() => {
+      /* Native controls remain available. */
+    });
+  };
+  promo.onclose = () => video.pause();
+  promo.onclick = (event) => {
+    if (event.target === promo) promo.close();
+  };
+
   const play = document.querySelector(".play-pill");
   const screens = document.querySelector(".screens");
   const controls = [...document.querySelectorAll(".ctrl-btn")];
