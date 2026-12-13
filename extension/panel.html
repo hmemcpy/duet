@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Duet</title>
     <link rel="stylesheet" href="panel.css" />
+    <link rel="stylesheet" href="watch.css" />
     <script defer src="panel.js"></script>
   </head>
   <body hidden>
@@ -12,7 +13,7 @@
       <strong><img src="mark.svg" alt="" />Duet</strong>
       <button id="settings" class="link" data-ru="Настройки">Settings</button>
       <div id="watch" hidden>
-        <button id="play" class="primary" hidden></button>
+        <img class="logo-tile" src="icons/128.png" alt="Duet" />
         <div id="presence">
           <h2 id="status" aria-live="polite"></h2>
           <span id="sync" role="status" data-ru="Откройте видео"
@@ -59,6 +60,7 @@
           <p id="hint"></p>
         </div>
         <section id="quick" hidden>
+          <img class="kittens" src="night.svg" alt="" />
           <label id="include" hidden
             ><input type="checkbox" id="includeVideo" /><span
               data-ru="Добавить это видео"
@@ -74,6 +76,7 @@
           </button>
         </section>
         <section id="joinPreview" hidden>
+          <img class="kittens" src="hello.svg" alt="" />
           <strong id="joinTitle"></strong><small id="joinSite"></small>
           <button id="joinNow" class="primary"></button>
           <button id="joinOnly" class="link" data-ru="Войти без видео">
@@ -145,13 +148,21 @@
             Use this tab
           </button>
         </div>
-        <button id="sendPage" class="primary" hidden data-ru="Поделиться видео">
-          Share this video
-        </button>
+        <section id="shareRow" class="share-card" hidden>
+          <div class="share-row">
+            <div class="share-copy">
+              <h2 class="card-title" id="shareHeading"></h2>
+              <p class="card-sub" id="shareHint"></p>
+            </div>
+            <button id="sendPage" class="btn-action" data-ru="Поделиться">
+              Share tab
+            </button>
+          </div>
+        </section>
         <small id="shareStatus" role="status" hidden></small>
         <div id="friendBar" hidden>
-          <button id="addFriend" class="link" data-ru="+ Добавить в друзья">
-            + Add friend
+          <button id="addFriend" class="link" data-ru="Сохранить контакт">
+            Save partner
           </button>
           <form id="friendForm" hidden>
             <small data-ru="Имя только для вас. Сохранить должны оба."
@@ -217,11 +228,117 @@
           </button>
         </section>
       </div>
+      <section
+        class="playback-card"
+        hidden
+        id="transport"
+        aria-label="Shared playback"
+        data-ru="Общее воспроизведение"
+      >
+        <div class="playback-top">
+          <div class="film-meta">
+            <span class="film-title" id="filmTitle"></span>
+            <span class="pill" id="together"></span>
+          </div>
+          <span class="time-readout" id="timeReadout"></span>
+        </div>
+
+        <input
+          id="timeline"
+          type="range"
+          min="0"
+          step="any"
+          aria-label="Playback position"
+          data-ru="Позиция видео"
+        />
+
+        <div class="playback-controls">
+          <div class="transport-group">
+            <button
+              class="transport-btn"
+              id="rewBtn"
+              type="button"
+              aria-label="Back 10 seconds"
+              data-ru="Назад на 10 секунд"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polygon points="11 19 2 12 11 5 11 19" />
+                <polygon points="22 19 13 12 22 5 22 19" />
+              </svg>
+            </button>
+
+            <button
+              class="transport-btn is-primary"
+              id="play"
+              type="button"
+              aria-label="Pause"
+            >
+              <svg
+                id="playIcon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="6" y="4" width="4" height="16" fill="currentColor" />
+                <rect x="14" y="4" width="4" height="16" fill="currentColor" />
+              </svg>
+            </button>
+
+            <button
+              class="transport-btn"
+              id="fwdBtn"
+              type="button"
+              aria-label="Forward 10 seconds"
+              data-ru="Вперёд на 10 секунд"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polygon points="13 19 22 12 13 5 13 19" />
+                <polygon points="2 19 11 12 2 5 2 19" />
+              </svg>
+            </button>
+          </div>
+
+          <button class="frame-btn" id="captureFrameBtn" type="button">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span data-ru="Снять кадр">Share frame</span>
+          </button>
+        </div>
+      </section>
+
       <div id="log" role="log">
-        <p
-          data-ru="Чат только для вас двоих. Закрытие панели завершит просмотр."
-        >
-          Just the two of you. Closing the panel ends your watch.
+        <p data-ru="Личный чат · Прямое соединение">
+          Private session · Peer-to-peer
         </p>
       </div>
       <button
@@ -278,7 +395,16 @@
             data-ru="Сообщение…"
           ></textarea
           ><button class="primary" aria-label="Send" data-ru="Отправить">
-            ↑
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+            >
+              <path d="M3 10 21 3l-7 18-3-8zM11 13 21 3" />
+            </svg>
           </button>
         </div>
       </form>

@@ -79,13 +79,21 @@ let calls: ReturnType<typeof setupCalls> | undefined;
 let friend: SavedFriend | undefined;
 let myName: DisplayName | undefined, sharedName: DisplayName | undefined;
 const peerName = () =>
-  friend?.name || sharedName || t("Your friend", "Собеседник");
+  friend?.name || sharedName || t("Your partner", "Собеседник");
 function showPresence() {
   const status = $("status");
   status.title = status.textContent =
     sharedName || friend
       ? peerName()
       : t("Watching together", "Смотрите вместе");
+  message.placeholder = t(
+    `Message ${peerName()}…`,
+    `Сообщение для ${peerName()}…`,
+  );
+  $("shareHint").textContent = t(
+    `Share this tab with ${peerName()}`,
+    `Отправить вкладку: ${peerName()}`,
+  );
   calls?.draw();
 }
 const watch = Effect.runSync(Scope.make());
@@ -96,7 +104,7 @@ Effect.runPromise(
     const dial = field("dial", HTMLButtonElement);
     const callLabel = t("Call", "Позвонить");
     icon(dial, "call", callLabel);
-    dial.append(callLabel);
+
     dial.title = t(
       "Call · Mic and camera start off",
       "Позвонить · Микрофон и камера выключены",
@@ -162,6 +170,7 @@ Effect.runPromise(
             case "Join":
               return start(false);
             case "Invite":
+              include.checked = event.video;
               if (event.id !== null) {
                 friend = friends().find((f) => f.id === event.id);
                 if (!friend) return refreshFriends();
@@ -193,12 +202,21 @@ Effect.runPromise(
       else if ($("pair").hidden)
         root.send(HomeMessage.ChangedName({ name: myName }));
     }
+    function loaded(
+      _id: number,
+      change: { status?: string },
+      tab: chrome.tabs.Tab,
+    ) {
+      if (tab.active && change.status === "complete") checkVideo();
+    }
+    chrome.tabs.onUpdated.addListener(loaded);
     chrome.tabs.onActivated.addListener(checkVideo);
     window.addEventListener("focus", checkVideo);
     window.addEventListener("storage", refreshFriends);
     chrome.storage.onChanged.addListener(settingsChanged);
     yield* Effect.addFinalizer(() =>
       Effect.sync(() => {
+        chrome.tabs.onUpdated.removeListener(loaded);
         chrome.tabs.onActivated.removeListener(checkVideo);
         window.removeEventListener("focus", checkVideo);
         window.removeEventListener("storage", refreshFriends);
@@ -248,7 +266,7 @@ async function quick() {
   step(
     friend
       ? t(`Invite ${friend.name}`, `Пригласить: ${friend.name}`)
-      : t("Invite a friend", "Пригласите друга"),
+      : t("Invite your partner", "Пригласить на просмотр"),
     t(
       "Send a private link. It works once and expires in 5 minutes.",
       "Отправьте личную ссылку. Она действует один раз в течение 5 минут.",
@@ -315,7 +333,7 @@ linkButton.onclick = async () => {
     });
     linkButton.textContent = t("Copy link again", "Скопировать ещё раз");
     step(
-      t("Waiting for your friend…", "Ждём друга…"),
+      t("Waiting for your partner…", "Ждём подключения…"),
       t(
         "Send the link in a private chat. Keep Duet open.",
         "Отправьте ссылку в личном чате. Не закрывайте Duet.",
@@ -373,7 +391,7 @@ async function previewLink(url: string) {
     );
     const video = invitation.video;
     step(
-      t("Join your friend?", "Присоединиться к другу?"),
+      t("Join your partner?", "Присоединиться?"),
       t(
         "Only join someone you trust. A direct connection can reveal your IP address.",
         "Принимайте приглашения только от знакомых. При прямом подключении виден ваш IP-адрес.",
@@ -446,25 +464,28 @@ async function saveFriend() {
     );
     if (connected) {
       $("friendBar").hidden = true;
-      notify(t(`Friends · ${friend.name}`, `Друзья · ${friend.name}`));
+      notify(t(`Saved · ${friend.name}`, `Сохранено · ${friend.name}`));
       showPresence();
     }
   } catch {
     friendStatus(
       t(
-        "Could not save this friend on this device.",
-        "Не удалось сохранить друга.",
+        "Could not save this contact on this device.",
+        "Не удалось сохранить контакт.",
       ),
     );
   }
 }
 $("addFriend").onclick = () => {
+  more.open = false;
+  $("friendBar").hidden = false;
   $("addFriend").hidden = true;
   $("friendForm").hidden = false;
   nameInput.value = sharedName ?? "";
   nameInput.focus();
 };
 $("cancelFriend").onclick = () => {
+  $("friendBar").hidden = !theirs;
   $("addFriend").hidden = false;
   $("friendForm").hidden = true;
 };
@@ -476,13 +497,14 @@ $("friendForm").onsubmit = (e) => {
     Option.isNone(name) ||
     friends().some((f) => f.name.toLowerCase() === name.value.toLowerCase())
   )
-    return notify(
-      t("Choose a new name for this friend.", "Выберите другое имя."),
-    );
+    return notify(t("Choose a different name.", "Выберите другое имя."));
   mine = { name: name.value, contribution: contribution() };
   send({ type: "friend", contribution: mine.contribution });
   friendStatus(
-    t("Waiting for your friend to add you too.", "Ждём взаимного добавления."),
+    t(
+      "Waiting for your partner to save you too.",
+      "Ждём взаимного добавления.",
+    ),
   );
   void saveFriend();
 };
@@ -612,15 +634,12 @@ function start(creator: boolean) {
         "Вставьте приглашение или QR-код",
       );
     step(
-      t("Join a friend", "Присоединиться"),
+      t("Join your partner", "Присоединиться"),
       !linksEnabled
-        ? t(
-            "Paste the invitation code from your friend.",
-            "Вставьте код приглашения от друга.",
-          )
+        ? t("Paste the invitation code.", "Вставьте код приглашения.")
         : t(
-            "Paste the link or code your friend sent you.",
-            "Вставьте ссылку или код от друга.",
+            "Paste the link or code your partner sent you.",
+            "Вставьте ссылку или код приглашения.",
           ),
     );
     $("input").hidden = false;
@@ -649,7 +668,7 @@ function lost(left = false) {
     Effect.runFork(Scope.close(watch, Exit.void));
     calls?.close();
     connected = false;
-    $("friendBar").hidden = true;
+    $("friendBar").hidden = $("addFriend").hidden = true;
     apply(true);
     $("status").removeAttribute("title");
     $("status").textContent = left
@@ -663,7 +682,7 @@ function lost(left = false) {
     leave.removeAttribute("aria-label");
     leave.removeAttribute("title");
     leave.textContent = t("Home", "Домой");
-    $("play").hidden = true;
+    $("transport").hidden = $("shareRow").hidden = true;
     $("attach").hidden = $("controls").hidden = $("composer").hidden = true;
     port?.disconnect();
     port = null;
@@ -722,10 +741,7 @@ async function offer() {
     : t("Copy reply", "Скопировать ответ");
   $("waiting").textContent = host
     ? t("Waiting for their reply", "Ждём ответа")
-    : t(
-        "Waiting for them to paste your reply…",
-        "Ждём, пока друг вставит ваш ответ…",
-      );
+    : t("Waiting for them to paste your reply…", "Ждём подтверждения ответа…");
   expiry = window.setTimeout(() => {
     if (!connected) {
       lost();
@@ -740,8 +756,8 @@ async function offer() {
   }, 600000);
   if (friend)
     $("privacyHint").textContent = t(
-      "Encrypted for this friend · Expires in 10 minutes",
-      "Только для этого друга · Действует 10 минут",
+      "Encrypted for your partner · Expires in 10 minutes",
+      "Личное приглашение · Действует 10 минут",
     );
   $("qr").hidden = $("save").hidden = !image;
   if (image) qr.src = image;
@@ -950,8 +966,18 @@ function apply(paused: boolean, time: number | null = null, rate = 1) {
   command({ type: "apply", paused, time, rate });
 }
 function action(paused: boolean, time: number) {
+  if (!connected || !local || !local.duration) return;
+  time = Math.min(time, local.duration);
+  local = { ...local, paused, time, at: now() };
+  renderPosition(time, local.duration);
   apply(paused, time);
   send({ type: "action", paused, time, at: now() });
+}
+function sendSample(
+  { time, paused, stalled, at }: Sample & { at: number },
+  type: "action" | "buffer" | "timeline",
+) {
+  send({ time, paused, stalled, at, type });
 }
 function pulse() {
   if (!connected || interrupted || control.bufferedAmount > 16384) return;
@@ -962,7 +988,7 @@ function pulse() {
   }
   send({ type: "ping", at: now() });
   if (local && partnerReady && host && !remoteStall && !local.stalled)
-    send({ ...local, type: "timeline" });
+    sendSample(local, "timeline");
 }
 function receive(m: Control) {
   if (!connected) return;
@@ -997,13 +1023,15 @@ function receive(m: Control) {
   if (m.type === "typing") return presence.receive(m.active);
   if (m.type === "friendsAvailable" || m.type === "friend") {
     if (friend) return;
+    if (m.type === "friendsAvailable" && !theirs && !mine) {
+      $("metrics").before($("addFriend"));
+      return;
+    }
     $("friendBar").hidden = false;
     if (m.type === "friend" && !theirs) {
+      $("friendBar").prepend($("addFriend"));
       theirs = m.contribution;
-      $("addFriend").textContent = t(
-        "Add back as a friend",
-        "Добавить в ответ",
-      );
+      $("addFriend").textContent = t("Save them too", "Добавить в ответ");
       void saveFriend();
     }
     return;
@@ -1028,7 +1056,7 @@ function receive(m: Control) {
     record(partnerReady ? "partner ready" : "partner not ready");
     remoteStall = false;
     if (!partnerReady) apply(true);
-    if (partnerReady && host && local) send({ ...local, type: "timeline" });
+    if (partnerReady && host && local) sendSample(local, "timeline");
     return;
   }
   if (!local || !partnerReady || interrupted) return;
@@ -1109,7 +1137,10 @@ function refreshSharing() {
   const busy = !!incoming || !!sharePreview || !connected;
   $("chooseTab").hidden = busy || !!local;
   $("attach").hidden = busy || !!local;
-  $("sendPage").hidden = busy || !local || partnerReady;
+  $("shareRow").hidden = busy || !local;
+  $("shareHeading").textContent = partnerReady
+    ? t("Use current tab", "Текущая вкладка")
+    : t("Share this video", "Поделиться видео");
   $("shareCard").hidden = !connected || !sharePreview;
   $("received").hidden = !connected || !incoming;
 }
@@ -1151,7 +1182,7 @@ $("another").onclick = () => {
   more.open = false;
   void showShare();
 };
-$("sendPage").onclick = () => showShare(tabId);
+$("sendPage").onclick = () => showShare(partnerReady ? undefined : tabId);
 $("dismissShare").onclick = () => {
   sharePreview = undefined;
   refreshSharing();
@@ -1229,7 +1260,7 @@ async function follow(id: number) {
       port
         ? partnerReady
           ? ""
-          : t("Waiting for your friend…", "Ждём друга…")
+          : t("Waiting for your partner…", "Ждём подключения…")
         : t(
             "Start the video, then choose Use this tab.",
             "Запустите видео и выберите вкладку.",
@@ -1288,13 +1319,14 @@ function detach() {
   record("player detached");
   port = null;
   local = null;
+  dragging = false;
   send({ type: "ready", ready: false });
   $("sync").textContent = t(
     "Video closed. Choose another video.",
     "Видео закрыто. Выберите другое.",
   );
   $("metrics").textContent = "";
-  $("play").hidden = $("controls").hidden = true;
+  $("transport").hidden = $("controls").hidden = true;
   refreshSharing();
   historyBox.setAttribute("aria-pressed", "false");
 }
@@ -1308,6 +1340,8 @@ chrome.runtime?.onConnect.addListener((p) => {
   )
     return;
   port = p;
+  $("filmTitle").title = $("filmTitle").textContent =
+    p.sender?.tab?.title?.replace(/ - YouTube$/, "") || t("Video", "Видео");
   toolbar(false);
   p.onDisconnect.addListener(() => {
     if (p === port) detach();
@@ -1357,14 +1391,26 @@ chrome.runtime?.onConnect.addListener((p) => {
     if (first) {
       record("player attached");
       send({ type: "ready", ready: true });
-      $("play").hidden = $("controls").hidden = false;
+      $("transport").hidden = $("controls").hidden = false;
       refreshSharing();
     }
     if (partnerReady && (m.type === "action" || m.type === "buffer"))
-      send({ ...local, type: m.type });
+      sendSample(local, m.type);
+    if (!dragging) renderPosition(m.time, m.duration);
+    const badge = interrupted
+      ? t("Reconnecting", "Связь прервана")
+      : !partnerReady
+        ? t("Waiting", "Ожидание")
+        : m.stalled || remoteStall
+          ? t("Buffering", "Загрузка")
+          : t("In sync", "Синхронно");
+    if ($("together").textContent !== badge) $("together").textContent = badge;
     const play = field("play", HTMLButtonElement);
     const label = m.paused ? t("Play", "Смотреть") : t("Pause", "Пауза");
-    if (play.title !== label) icon(play, m.paused ? "play" : "pause", label);
+    if (play.title !== label) {
+      icon(play, m.paused ? "play" : "pause", label);
+      play.classList.toggle("playing", !m.paused);
+    }
     const sync = !partnerReady
       ? t(
           `Waiting for ${peerName()} to open the video`,
@@ -1377,7 +1423,8 @@ chrome.runtime?.onConnect.addListener((p) => {
           : m.paused
             ? t("Paused", "Пауза")
             : t("Playing", "Идёт видео");
-    if ($("sync").textContent !== sync) $("sync").textContent = sync;
+    if (!interrupted && $("sync").textContent !== sync)
+      $("sync").textContent = sync;
     $("metrics").textContent = [
       format(m.time),
       rtt != null ? `${rtt} ms round trip` : "",
@@ -1387,8 +1434,75 @@ chrome.runtime?.onConnect.addListener((p) => {
       .join(" · ");
   });
 });
+const timeline = field("timeline", HTMLInputElement);
+let dragging = false;
+function renderPosition(time: number, duration: number) {
+  const value = Math.min(time, duration);
+  timeline.disabled = duration <= 0;
+  timeline.max = String(duration);
+  if (!dragging) timeline.value = String(value);
+  timeline.style.setProperty(
+    "--played",
+    duration ? `${(100 * value) / duration}%` : "0%",
+  );
+  const label = `${format(value)} / ${format(duration)}`;
+  timeline.setAttribute("aria-valuetext", label);
+  if ($("timeReadout").textContent !== label)
+    $("timeReadout").textContent = label;
+}
+function position(s: Sample & { at: number }) {
+  return Math.min(
+    s.duration,
+    s.time +
+      (s.paused || s.stalled ? 0 : Math.min(0.25, (now() - s.at) / 1000)),
+  );
+}
+function seek(time: number) {
+  if (local && connected && local.duration > 0)
+    action(local.paused, Math.max(0, Math.min(time, local.duration)));
+}
+timeline.oninput = () => {
+  if (!local) return;
+  dragging = true;
+  renderPosition(timeline.valueAsNumber, local.duration);
+};
+timeline.onchange = () => {
+  dragging = false;
+  seek(timeline.valueAsNumber);
+};
+timeline.onpointercancel = timeline.onblur = () => {
+  dragging = false;
+  if (local) renderPosition(local.time, local.duration);
+};
+const steps = new Map([
+  ["ArrowLeft", -1],
+  ["ArrowRight", 1],
+  ["ArrowDown", -1],
+  ["ArrowUp", 1],
+  ["PageDown", -10],
+  ["PageUp", 10],
+]);
+timeline.onkeydown = (e) => {
+  if (!local) return;
+  const delta = steps.get(e.key);
+  if (delta !== undefined) {
+    e.preventDefault();
+    seek(position(local) + delta);
+  }
+};
+$("rewBtn").onclick = () => {
+  if (local) seek(position(local) - 10);
+};
+$("fwdBtn").onclick = () => {
+  if (local) seek(position(local) + 10);
+};
+$("captureFrameBtn").onclick = () => command({ type: "capture" });
 $("play").onclick = () => {
-  if (local) action(!local.paused, local.time);
+  if (local)
+    action(
+      !local.paused,
+      local.paused && local.time >= local.duration ? 0 : position(local),
+    );
 };
 function toolbar(reveal: boolean) {
   command({
@@ -1511,7 +1625,7 @@ function showMessage(m: Chat, mine: boolean) {
     jump.onclick = () => {
       if (local && connected) action(true, time);
     };
-    meta.append(grouped ? "" : " · ", jump);
+    meta.append(jump);
   }
   if (m.image) {
     const img = new Image();
@@ -1556,10 +1670,25 @@ function showMessage(m: Chat, mine: boolean) {
       event.preventDefault();
       shot.focus({ preventScroll: true });
     };
-    shot.append(img, tools);
+    const media = document.createElement("button");
+    media.className = "frameJump";
+    media.append(img);
+    if (time !== undefined) {
+      const stamp = document.createElement("span");
+      stamp.textContent = format(time);
+      media.append(stamp);
+      media.title = t("Pause both here", "Остановить обоих на этом моменте");
+      media.onclick = () => action(true, time);
+    } else media.disabled = true;
+    shot.append(media, tools);
     item.append(shot);
   }
-  item.append(m.text);
+  if (m.text) {
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = m.text;
+    item.append(bubble);
+  }
   log.append(item);
   if (log.children.length > 100) log.firstElementChild?.remove();
   if (follow) latest();

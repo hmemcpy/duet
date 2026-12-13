@@ -6,9 +6,9 @@ Use the **Entertainment** category. Chrome reads the title and short description
 
 ## English
 
-Watch a video with a friend, even when you’re miles apart. If you pause to talk about a scene or rewind to catch something you missed, the video pauses or rewinds for both of you.
+Movie night with your partner, even when you’re miles apart. Pause to talk or rewind ten seconds to see that scene again. The video moves with you both.
 
-Choose “Invite someone” and send the private link. Include the video if you want your friend to open it when they join. Keep both panels open while you watch.
+Choose “Use current tab”, check the video address and send your partner the private link. They decide whether to open the video when they join. Keep both panels open while you watch.
 
 Chat, react or draw on a still frame right beside the video. You can start a call whenever you like. Your microphone and camera stay off until you turn each one on.
 
@@ -20,9 +20,9 @@ Cloudflare handles encrypted invitations for up to five minutes. Chat and calls 
 
 ## Русский
 
-Смотрите видео вдвоём, даже если вы далеко друг от друга. Хотите обсудить сцену или ещё раз посмотреть момент, который пропустили? Поставьте видео на паузу или отмотайте назад. То же самое произойдёт у друга.
+Смотрите видео вдвоём, даже если вы далеко друг от друга. Хотите обсудить сцену или ещё раз посмотреть момент, который пропустили? Поставьте видео на паузу или отмотайте назад. Видео остановится или перемотается у вас обоих.
 
-Нажмите «Пригласить друга» и отправьте ссылку в личном сообщении. Можно добавить видео, чтобы друг открыл его при подключении. Оставьте обе боковые панели открытыми.
+Нажмите «Использовать текущую вкладку», проверьте адрес видео и отправьте ссылку любимому человеку. При подключении можно выбрать, открывать ли видео. Оставьте обе боковые панели открытыми.
 
 В чате рядом с видео можно переписываться, отправлять реакции и рисовать на кадрах. Можно и созвониться. Микрофон и камера выключены, пока вы сами их не включите по отдельности.
 
@@ -36,11 +36,11 @@ Cloudflare хранит зашифрованные приглашения до �
 
 Use two browser profiles with Duet installed. Keep site access set to “On all sites”. Enter a different display name in each profile and click Done. Skip device tests. Open the same ordinary HTML5 video in each profile and click Duet in both toolbars. Keep both panels open.
 
-To test a link, choose Invite someone, select Include this video, then Copy invite link. Open the link in the second profile and click Join. In the panel, choose Join and open video. Both store and unpacked installations support this flow.
+To test a link, choose Use current tab, review the video address, then Copy invite link. Open the link in the second profile and click Join. In the panel, choose Join and open video. Both store and unpacked installations support this flow.
 
 To test manual pairing, start over in both panels.
 
-1. In the first profile, choose Invite someone, then Use a code or QR instead and Copy invite.
+1. In the first profile, choose Use current tab, then Use a code or QR instead and Copy invite.
 2. In the second, choose I have an invitation, paste it and select Create reply. Copy the reply.
 3. In the first, paste the reply and click Watch together.
 4. Play, pause and seek from either side. Send a chat message. Choose Leave to end the session.

@@ -21,7 +21,13 @@ function attachPlayer(video: HTMLVideoElement) {
     lastSample = -Infinity,
     frames: Frame[] = [];
   const state = (type: Sample["type"]) =>
-    post({ type, time: video.currentTime, paused: video.paused, stalled });
+    post({
+      type,
+      time: video.currentTime,
+      duration: Number.isFinite(video.duration) ? video.duration : 0,
+      paused: video.paused,
+      stalled,
+    });
   function status() {
     if (!video.isConnected) {
       post({ type: "gone" });
@@ -114,7 +120,9 @@ function attachPlayer(video: HTMLVideoElement) {
     bar.hide();
   };
   capture.onclick = (e) => {
-    if (!e.isTrusted) return;
+    if (e.isTrusted) previewFrame();
+  };
+  function previewFrame() {
     const frame = snapshot();
     if (frame) {
       const [first, ...rest] = frames;
@@ -123,7 +131,7 @@ function attachPlayer(video: HTMLVideoElement) {
         frames: first ? [first, ...rest, frame] : [frame],
       });
     }
-  };
+  }
   send.onclick = (e) => {
     if (!e.isTrusted) return;
     const frame = snapshot("quickCapture");
@@ -133,6 +141,7 @@ function attachPlayer(video: HTMLVideoElement) {
     const parsed = parseCommand(raw);
     if (Option.isNone(parsed)) return;
     const m = parsed.value;
+    if (m.type === "capture") previewFrame();
     if (m.type === "history") {
       keep = m.keep;
       frames = [];
@@ -180,6 +189,7 @@ function attachPlayer(video: HTMLVideoElement) {
             }
           });
       }
+      status();
     }
   });
   Effect.runFork(

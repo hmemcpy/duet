@@ -27,6 +27,7 @@ const state = { time: seconds, paused: S.Boolean };
 const Sample = S.Struct({
   type: S.Literals(["action", "buffer", "tick"]),
   ...state,
+  duration: seconds,
   stalled: S.Boolean,
 });
 export type Sample = typeof Sample.Type;
@@ -43,6 +44,7 @@ const PlayerEvent = S.Union([
 ]);
 export type PlayerEvent = typeof PlayerEvent.Type;
 const Command = S.Union([
+  S.Struct({ type: S.Literal("capture") }),
   S.Struct({ type: S.Literal("history"), keep: S.Boolean }),
   S.Struct({
     type: S.Literal("toolbar"),

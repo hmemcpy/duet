@@ -94,9 +94,11 @@ test("only typed, bounded messages reach chat and playback", () => {
     ),
   );
   assert.ok(Option.isNone(parsePlayerEvent({ type: "frames", frames: [] })));
-  assert.ok(
-    Option.isNone(parsePlayerEvent({ ...action, stalled: false, time: NaN })),
-  );
+  const sample = { ...action, stalled: false, duration: 60 };
+  assert.ok(Option.isSome(parsePlayerEvent(sample)));
+  assert.ok(Option.isNone(parsePlayerEvent({ ...sample, time: NaN })));
+  for (const duration of [-1, Infinity, NaN, "60"])
+    assert.ok(Option.isNone(parsePlayerEvent({ ...sample, duration })));
   const command = { type: "apply", time: null, paused: true, rate: 1 };
   assert.ok(Option.isSome(parseCommand(command)));
   for (const rate of [0, 2.01, Infinity, "1"])

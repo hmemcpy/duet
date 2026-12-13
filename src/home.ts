@@ -10,7 +10,7 @@ import { selectVideo, Selection } from "./selection";
 export const contacts = () => friends().map(({ id, name }) => ({ id, name }));
 const Contact = Schema.Struct({ id: Schema.String, name: DisplayName });
 const actions = {
-  Invite: { id: Schema.NullOr(Schema.String) },
+  Invite: { id: Schema.NullOr(Schema.String), video: Schema.Boolean },
   Join: {},
   Configure: {},
 };
@@ -60,7 +60,7 @@ export const Home = Html.component({
 }).make({
   init: ($) => ({ ...$.props, found: false }),
   update: {
-    Invite: ($, { id }) => $.emit(HomeEvent.Invite({ id })),
+    Invite: ($, { id, video }) => $.emit(HomeEvent.Invite({ id, video })),
     Join: ($) => $.emit(HomeEvent.Join()),
     Configure: ($) => $.emit(HomeEvent.Configure()),
     ChangedName: ($, { name }) => $.evolve({ name }),
@@ -101,17 +101,17 @@ export const Home = Html.component({
         .children(
           found
             ? t(
-                "Invite a friend to watch this video with you.",
-                "Пригласите друга посмотреть это видео вместе.",
+                "Send your partner a private link for movie night.",
+                "Отправьте любимому человеку личную ссылку на фильм.",
               )
             : t(
-                "Click Duet on a video tab. You can invite a friend now, too.",
-                "Нажмите Duet на вкладке с видео. Пригласить друга можно уже сейчас.",
+                "Open Duet on a video tab or invite your partner now.",
+                "Откройте Duet на вкладке с видео или отправьте приглашение сейчас.",
               ),
         ),
       people.length > 0 &&
         h.section.id("friends").children(
-          h.h3(t("Friends", "Друзья")),
+          h.h3(t("Saved contacts", "Контакты")),
           h.div.id("people").children(
             ...people.map((contact) =>
               h.div
@@ -121,7 +121,10 @@ export const Home = Html.component({
                   h.span(contact.name),
                   h.button
                     .class("link")
-                    .on("click", HomeMessage.Invite({ id: contact.id }))
+                    .on(
+                      "click",
+                      HomeMessage.Invite({ id: contact.id, video: false }),
+                    )
                     .children(t("Invite", "Пригласить")),
                   h.button
                     .class("link")
@@ -134,8 +137,18 @@ export const Home = Html.component({
       h.button
         .id("create")
         .class("primary")
-        .on("click", HomeMessage.Invite({ id: null }))
-        .children(t("Invite someone", "Пригласить друга")),
+        .on("click", HomeMessage.Invite({ id: null, video: found }))
+        .children(
+          found
+            ? t("Use current tab", "Использовать текущую вкладку")
+            : t("Invite your partner", "Пригласить на просмотр"),
+        ),
+      found &&
+        h.button
+          .id("withoutVideo")
+          .class("link")
+          .on("click", HomeMessage.Invite({ id: null, video: false }))
+          .children(t("Invite without a video", "Пригласить без видео")),
       h.button
         .id("join")
         .on("click", HomeMessage.Join())
@@ -147,7 +160,7 @@ export const Home = Html.component({
           .attr("aria-label", t("Friend invite", "Вставьте приглашение друга"))
           .attr(
             "placeholder",
-            t("Paste a friend’s invite", "Вставьте приглашение друга"),
+            t("Paste a saved contact’s invite", "Вставьте приглашение друга"),
           ),
       h.aside(
         t(

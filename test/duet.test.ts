@@ -164,7 +164,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await screenshot(a.panel, "home");
   await a.page.bringToFront();
   await b.page.bringToFront();
-  await a.panel.getByRole("button", { name: "Invite someone" }).click();
+  await a.panel.getByRole("button", { name: "Use current tab" }).click();
   await b.panel.getByRole("button", { name: "I have an invitation" }).click();
   const linksEnabled = await a.panel.evaluate(
     () => !!chrome.runtime.getManifest().externally_connectable,
@@ -172,7 +172,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   if (linksEnabled) {
     await a.panel.waitForSelector("#inviteLink");
     await a.panel.waitForSelector("#includeVideo");
-    assert.equal(await a.panel.isChecked("#includeVideo"), false);
+    assert.equal(await a.panel.isChecked("#includeVideo"), true);
     await screenshot(a.panel, "link-ready");
     await a.panel.click("#manual");
   }
@@ -231,6 +231,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     [a, "Sam"],
     [b, "Alex"],
   ] as const) {
+    if (user === a) await user.panel.click("#more summary");
     await user.panel.click("#addFriend");
     assert.equal(
       await user.panel.inputValue("#friendName"),
@@ -240,18 +241,78 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     if (user === a) await screenshot(user.panel, "add-friend");
     await user.panel.press("#friendName", "Enter");
     if (user === a) {
-      await b.panel.getByText("Add back as a friend").waitFor();
+      await b.panel.getByText("Save them too").waitFor();
       assert.equal(await user.panel.evaluate(() => localStorage.length), 0);
     }
   }
-  await a.panel.getByText("Friends · Sam").waitFor();
-  await b.panel.getByText("Friends · Alex").waitFor();
+  await a.panel.getByText("Saved · Sam").waitFor();
+  await b.panel.getByText("Saved · Alex").waitFor();
   for (const { panel } of [a, b]) {
     await panel.getByRole("button", { name: "Call", exact: true }).waitFor();
     assert.ok(!(await panel.isVisible("#call")));
     const chat = await panel.locator("#log").boundingBox();
-    assert.ok(chat && chat.y <= 70 && chat.height >= 550);
+    assert.ok(
+      chat && chat.y <= 270 && chat.height >= 360,
+      JSON.stringify(chat),
+    );
+    assert.ok(await panel.isVisible("#timeline"));
   }
+  const pausedAt = async (time: number) => {
+    for (const user of [a, b])
+      await user.player.waitForFunction(
+        (target) => {
+          const video = document.querySelector("video");
+          return (
+            video?.paused &&
+            !video.seeking &&
+            Math.abs(video.currentTime - target) < 0.15
+          );
+        },
+        time,
+        { timeout: 5000 },
+      );
+  };
+  await a.panel.click("#fwdBtn");
+  await pausedAt(10);
+  await b.panel.click("#rewBtn");
+  await pausedAt(0);
+  const track = a.panel.locator("#timeline");
+  const trackRect = await track.boundingBox();
+  assert.ok(trackRect);
+  await a.panel.mouse.move(
+    trackRect.x + trackRect.width * 0.25,
+    trackRect.y + trackRect.height / 2,
+  );
+  await a.panel.mouse.down();
+  await a.panel.mouse.move(
+    trackRect.x + trackRect.width / 2,
+    trackRect.y + trackRect.height / 2,
+    { steps: 10 },
+  );
+  await pausedAt(0);
+  await a.panel.mouse.up();
+  await pausedAt(12.5);
+  await b.panel.press("#timeline", "ArrowRight");
+  await pausedAt(13.5);
+  await b.panel.press("#timeline", "Home");
+  await pausedAt(0);
+  await a.panel.click("#captureFrameBtn");
+  await a.panel.waitForSelector("#preview");
+  assert.equal(await b.panel.locator("article img").count(), 0);
+  await a.panel.click("#discard");
+  await b.panel.click("#play");
+  await a.player.waitForFunction(
+    () => document.querySelector("video")?.paused === false,
+  );
+  await a.panel.click("#fwdBtn");
+  await b.player.waitForFunction(() => {
+    const v = document.querySelector("video");
+    return v && !v.paused && v.currentTime >= 10;
+  });
+  await b.panel.click("#play");
+  await a.player.waitForFunction(() => document.querySelector("video")?.paused);
+  await a.panel.press("#timeline", "Home");
+  await pausedAt(0);
   await a.panel.click("#history");
   assert.equal(await a.panel.getAttribute("#history", "aria-pressed"), "true");
   await a.player.evaluate(() => document.querySelector("video")?.play());
@@ -350,10 +411,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await a.page.mouse.click(box.x + box.width / 2, box.y + 18);
   const instant = b.panel.locator("article:not(.mine)").first();
   await instant.locator("img").waitFor();
-  assert.equal(
-    await instant.locator("small button[title]").textContent(),
-    "0:12",
-  );
+  assert.equal(await instant.locator(".frameJump span").textContent(), "0:12");
   assert.ok(!(await instant.innerText()).includes("Right here!"));
   assert.equal(await a.panel.inputValue("#message"), "Right here!");
   assert.equal(
@@ -383,6 +441,8 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
       shared,
     );
   }
+  await b.panel.click("article:last-child .frameJump");
+  await pausedAt(0);
   await b.panel.click("article:last-child img", { button: "right" });
   await b.panel.mouse.move(1, 1);
   await screenshot(b.panel, "toolbar");
