@@ -25,7 +25,9 @@
       <details id="more">
         <summary aria-label="More" data-ru="Ещё">•••</summary>
         <div>
-          <small id="metrics"></small
+          <button id="another" hidden data-ru="Поделиться другим видео">
+            Share another video</button
+          ><small id="metrics"></small
           ><button id="exportLog" data-ru="Скачать журнал">Export log</button>
         </div>
       </details>
@@ -56,6 +58,28 @@
           <h1 id="step"></h1>
           <p id="hint"></p>
         </div>
+        <section id="quick" hidden>
+          <label id="include" hidden
+            ><input type="checkbox" id="includeVideo" /><span
+              data-ru="Добавить это видео"
+              >Include this video</span
+            >
+            <strong id="inviteTitle"></strong><small id="inviteSite"></small
+          ></label>
+          <button id="inviteLink" class="primary" data-ru="Скопировать ссылку">
+            Copy invite link
+          </button>
+          <button id="manual" class="link" data-ru="Использовать код или QR">
+            Use a code or QR instead
+          </button>
+        </section>
+        <section id="joinPreview" hidden>
+          <strong id="joinTitle"></strong><small id="joinSite"></small>
+          <button id="joinNow" class="primary"></button>
+          <button id="joinOnly" class="link" data-ru="Войти без видео">
+            Join without opening video
+          </button>
+        </section>
         <div id="out" hidden>
           <button id="copy" class="primary"></button>
           <small
@@ -80,9 +104,9 @@
             id="code"
             rows="2"
             spellcheck="false"
-            placeholder="Paste invitation or QR image"
+            placeholder="Paste link, invitation or QR image"
             aria-label="Invitation"
-            data-ru="Вставьте приглашение или QR-код"
+            data-ru="Вставьте ссылку, приглашение или QR-код"
           ></textarea>
           <label class="file"
             ><span data-ru="Загрузить QR-код">Choose a QR image</span
@@ -94,7 +118,37 @@
     </main>
     <section id="room" hidden>
       <div id="bar">
-        <button id="attach" data-ru="Смотреть эту вкладку">Use this tab</button>
+        <section id="shareCard" hidden>
+          <strong id="shareTitle"></strong><small id="shareSite"></small>
+          <button class="primary" id="shareVideo" data-ru="Поделиться видео">
+            Share this video
+          </button>
+          <button id="dismissShare" class="link" data-ru="Отмена">
+            Cancel
+          </button>
+        </section>
+        <section id="received" hidden aria-live="polite">
+          <strong id="sentBy"></strong>
+          <div id="receivedTitle"></div>
+          <small id="receivedSite"></small>
+          <button id="openVideo" class="primary" data-ru="Открыть видео">
+            Open video
+          </button>
+          <button id="later" class="link" data-ru="Позже">Maybe later</button>
+        </section>
+        <div id="chooseTab" hidden>
+          <strong data-ru="Что посмотрим?">What shall we watch?</strong>
+          <small data-ru="Откройте видео и выберите вкладку."
+            >Open a video, then select its tab.</small
+          >
+          <button id="attach" class="primary" data-ru="Выбрать эту вкладку">
+            Use this tab
+          </button>
+        </div>
+        <button id="sendPage" class="primary" hidden data-ru="Поделиться видео">
+          Share this video
+        </button>
+        <small id="shareStatus" role="status" hidden></small>
         <div id="friendBar" hidden>
           <button id="addFriend" class="link" data-ru="+ Добавить в друзья">
             + Add friend
@@ -133,6 +187,12 @@
             </div>
             <button class="link" id="endCall" hidden></button>
           </div>
+          <label id="quality" hidden
+            ><input id="lowData" type="checkbox" />
+            <span data-ru="Экономить трафик камеры"
+              >Use less data for my camera</span
+            ></label
+          >
           <small id="callHint"></small
           ><button class="link" id="collapse" hidden></button>
           <div id="stage" hidden>

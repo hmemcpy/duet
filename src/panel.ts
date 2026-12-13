@@ -1,7 +1,9 @@
+import { invite, readInvite } from "./signaling";
+import { isJoin, linksEnabled } from "./join";
 import { localCode, readCode, qrImage, scan } from "./pair";
 import { localize, t } from "./language";
 import { icon } from "./icons";
-import { selectVideo } from "./selection";
+import { videoInTab } from "./selection";
 import { BrowserHost } from "effect/ui/html";
 import { contacts, Home, HomeMessage } from "./home";
 import { openSiteSettings, readSettings, websiteAccess } from "./preferences";
@@ -9,6 +11,7 @@ import { typing } from "./presence";
 import { Effect, Exit, Option, Schedule, Schema, Scope } from "effect";
 import {
   DisplayName,
+  VideoLink,
   parseChat,
   parseControl,
   parsePlayerEvent,
@@ -20,7 +23,7 @@ import {
 } from "./protocol";
 import { element as $, field, context2d, chatImage } from "./dom";
 import { setupCalls } from "./calls";
-import { downloadLog, observe, record } from "./diagnostics";
+import { downloadLog, observe, record, persist } from "./diagnostics";
 import {
   contribution,
   friends,
@@ -43,7 +46,9 @@ $("exportLog").onclick = () => {
   more.open = false;
   if (rtt !== undefined) record("latency ms", rtt);
   if (drift !== undefined) record("drift ms", drift);
-  downloadLog();
+  void downloadLog().catch(() =>
+    notify(t("Log unavailable.", "Журнал недоступен.")),
+  );
 };
 
 const codeInput = field("code", HTMLTextAreaElement),
@@ -202,11 +207,222 @@ Effect.runPromise(
     );
     document.body.hidden = false;
     checkVideo();
+    void pendingLinks();
   }).pipe(Scope.provide(watch)),
 ).catch(() => {
   document.body.hidden = false;
   notify(t("Unable to read settings.", "Не удалось прочитать настройки."));
 });
+let declinedOpening = false;
+const InvitePayload = Schema.Struct({
+  code: Schema.NonEmptyString.check(Schema.isMaxLength(24000)),
+  video: Schema.optionalKey(VideoLink),
+});
+const lifetime = new AbortController();
+window.addEventListener("pagehide", () => lifetime.abort());
+let prepared: Awaited<ReturnType<typeof pageInfo>>,
+  sharedTab: number | undefined;
+let respond: ((answer: string) => Promise<void>) | undefined,
+  joinedVideo: VideoLink | undefined;
+const include = field("includeVideo", HTMLInputElement),
+  linkButton = field("inviteLink", HTMLButtonElement);
+const submitCode = (value: string) => {
+  codeInput.value = value;
+  field("input", HTMLFormElement).requestSubmit();
+};
+function manual() {
+  $("quick").hidden = true;
+  $("out").hidden = $("input").hidden = false;
+  step(
+    t("Send your invitation", "Отправьте приглашение"),
+    t(
+      "Send the code privately and paste the reply below.",
+      "Отправьте код в личном чате и вставьте ответ ниже.",
+    ),
+  );
+}
+$("manual").onclick = manual;
+async function quick() {
+  $("out").hidden = $("input").hidden = true;
+  $("quick").hidden = false;
+  step(
+    friend
+      ? t(`Invite ${friend.name}`, `Пригласить: ${friend.name}`)
+      : t("Invite a friend", "Пригласите друга"),
+    t(
+      "Send a private link. It works once and expires in 5 minutes.",
+      "Отправьте личную ссылку. Она действует один раз в течение 5 минут.",
+    ),
+  );
+  linkButton.disabled = true;
+  const page = await pageInfo(invitingTab).catch(() => undefined);
+  if (page && (await Effect.runPromise(videoInTab(page.id)))._tag === "Found") {
+    prepared = page;
+    $("include").hidden = false;
+    $("inviteTitle").textContent = page.video.title;
+    $("inviteSite").textContent = page.video.url;
+  }
+  linkButton.disabled = false;
+}
+let currentLink = "";
+linkButton.onclick = async () => {
+  linkButton.disabled = true;
+  try {
+    if (!currentLink) {
+      const selected = include.checked ? prepared : undefined;
+      if (
+        selected &&
+        (await pageInfo(selected.id).catch(() => undefined))?.video.url !==
+          selected.video.url
+      ) {
+        include.checked = false;
+        $("include").hidden = true;
+        prepared = undefined;
+        notify(
+          t(
+            "The tab changed. Start over to include a video.",
+            "Вкладка изменилась. Начните заново, чтобы добавить видео.",
+          ),
+        );
+        return;
+      }
+      sharedTab = selected?.id;
+      include.disabled = true;
+      $("manual").hidden = true;
+      linkButton.textContent = t("Creating link…", "Создаём ссылку…");
+      const ticket = await invite(
+        JSON.stringify({ code, video: selected?.video }),
+        lifetime.signal,
+      );
+      currentLink = ticket.url;
+      void ticket.reply
+        .then((answer) => {
+          if (!connected && !lifetime.signal.aborted) {
+            $("quick").hidden = true;
+            submitCode(answer);
+          }
+        })
+        .catch(() => {
+          if (!connected && !lifetime.signal.aborted) linkFailed();
+        });
+    }
+    if (lifetime.signal.aborted || connected) return;
+    await navigator.clipboard.writeText(currentLink).catch(() => {
+      window.prompt(
+        t("Copy the invitation link", "Скопируйте ссылку"),
+        currentLink,
+      );
+    });
+    linkButton.textContent = t("Copy link again", "Скопировать ещё раз");
+    step(
+      t("Waiting for your friend…", "Ждём друга…"),
+      t(
+        "Send the link in a private chat. Keep Duet open.",
+        "Отправьте ссылку в личном чате. Не закрывайте Duet.",
+      ),
+    );
+  } catch {
+    linkFailed();
+  } finally {
+    linkButton.disabled = false;
+  }
+};
+function linkFailed() {
+  if (connected || lifetime.signal.aborted) return;
+  $("quick").hidden = $("joinPreview").hidden = true;
+  if (host && !currentLink) {
+    sharedTab = undefined;
+    manual();
+    notify(
+      t(
+        "Link unavailable. Use the private code instead.",
+        "Ссылка недоступна. Отправьте код в личном чате.",
+      ),
+    );
+    return;
+  }
+  lost();
+  step(
+    t("Link unavailable", "Ссылка недоступна"),
+    t(
+      "It may have expired or been used. Try a new invitation.",
+      "Возможно, срок истёк или ссылка использована. Попробуйте новое приглашение.",
+    ),
+  );
+}
+let reading = false;
+async function previewLink(url: string) {
+  if (
+    !myName ||
+    connected ||
+    reading ||
+    !isJoin(url) ||
+    (!$("pair").hidden && host)
+  )
+    return;
+  reading = true;
+  if ($("pair").hidden) start(false);
+  $("input").hidden = true;
+  step(t("Opening invitation…", "Открываем приглашение…"), "");
+  try {
+    const ticket = await readInvite(url, lifetime.signal);
+    const invitation = await Effect.runPromise(
+      Schema.decodeUnknownEffect(Schema.fromJsonString(InvitePayload))(
+        ticket.offer,
+      ),
+    );
+    const video = invitation.video;
+    step(
+      t("Join your friend?", "Присоединиться к другу?"),
+      t(
+        "Only join someone you trust. A direct connection can reveal your IP address.",
+        "Принимайте приглашения только от знакомых. При прямом подключении виден ваш IP-адрес.",
+      ),
+    );
+    $("joinPreview").hidden = false;
+    $("joinTitle").textContent = video?.title ?? "";
+    $("joinSite").textContent = video?.url ?? "";
+    $("joinOnly").hidden = !video;
+    $("joinNow").textContent = video
+      ? t("Join and open video", "Войти и открыть видео")
+      : t("Join", "Войти");
+    const join = (open: boolean) => {
+      $("joinPreview").hidden = true;
+      joinedVideo = open ? video : undefined;
+      declinedOpening = !open && !!video;
+      respond = ticket.respond;
+      submitCode(invitation.code);
+    };
+    $("joinNow").onclick = () => join(true);
+    $("joinOnly").onclick = () => join(false);
+  } catch {
+    linkFailed();
+  }
+}
+async function pendingLinks() {
+  const id = (await chrome.windows.getCurrent()).id;
+  if (id === undefined) return;
+  const key = "join-" + id;
+  const check = () =>
+    navigator.locks.request(key, async () => {
+      if (!myName || connected || !$("pair").hidden) return;
+      const result = Schema.decodeUnknownOption(
+        Schema.Struct({ url: Schema.String, expires: Schema.Number }),
+      )((await chrome.storage.session.get(key))[key]);
+      if (Option.isNone(result)) return;
+      await chrome.storage.session.remove(key);
+      if (result.value.expires > Date.now()) void previewLink(result.value.url);
+    });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (
+      (area === "session" && changes[key]) ||
+      (area === "local" && changes.name)
+    )
+      void check();
+  });
+  await check();
+}
+
 let originalOffer = "";
 const nameInput = field("friendName", HTMLInputElement);
 let mine:
@@ -274,7 +490,21 @@ function step(title: string, hint: string) {
   $("step").textContent = title;
   $("hint").textContent = hint;
 }
+let invitingTab: number | undefined;
 let interruption: number, expiry: number;
+let validPingAfter = 0;
+let started: number | undefined,
+  interrupted = false,
+  samples = 0;
+function finish() {
+  const since = started;
+  started = undefined;
+  return since === undefined
+    ? Promise.resolve()
+    : persist("session duration s", Math.round((now() - since) / 1000));
+}
+window.addEventListener("pagehide", finish);
+
 function start(creator: boolean) {
   record(creator ? "host started" : "guest started");
   host = creator;
@@ -304,6 +534,8 @@ function start(creator: boolean) {
     clearTimeout(noticeTimer);
     $("notice").hidden = true;
     connected = true;
+    started = now();
+    $("another").hidden = false;
     $("setup").hidden = true;
     $("metrics").before($("settings"));
     $("watch").hidden = false;
@@ -324,12 +556,26 @@ function start(creator: boolean) {
         Effect.forkIn(watch),
       ),
     );
-    attach();
+    refreshSharing();
+    if (declinedOpening) send({ type: "videoDeclined" });
+    if (joinedVideo) {
+      const chosen = joinedVideo;
+      void chrome.tabs
+        .create({ url: chosen.url, active: true })
+        .then((tab) => {
+          if (tab.id !== undefined && connected) void follow(tab.id);
+        })
+        .catch(() => receiveVideo(chosen));
+    } else if (sharedTab !== undefined && prepared) void followOffer(prepared);
+    else if (!respond || !declinedOpening) void attach(invitingTab);
   };
   control.onclose = () => lost();
   peer.onconnectionstatechange = () => {
     if (peer.connectionState === "failed") lost();
     else if (connected && peer.connectionState === "disconnected") {
+      if (interrupted) return;
+      interrupted = true;
+      record("reconnecting");
       $("status").removeAttribute("title");
       $("status").textContent = t(
         "Connection interrupted…",
@@ -339,17 +585,43 @@ function start(creator: boolean) {
       interruption = window.setTimeout(() => lost(), 12000);
     } else if (connected && peer.connectionState === "connected") {
       window.clearTimeout(interruption);
+      if (interrupted) {
+        interrupted = false;
+        record("reconnected");
+        offset = undefined;
+        rtt = undefined;
+        validPingAfter = now();
+        send({ type: "ready", ready: !!local });
+        pulse();
+      }
       showPresence();
     }
   };
-  if (host) offer();
-  else {
+  if (host) {
+    void chrome.tabs
+      .query({ active: true, currentWindow: true })
+      .then(([tab]) => {
+        invitingTab = tab?.url?.startsWith("http") ? tab.id : undefined;
+      })
+      .catch(() => {})
+      .then(() => offer());
+  } else {
+    if (!linksEnabled)
+      codeInput.placeholder = t(
+        "Paste invitation or QR image",
+        "Вставьте приглашение или QR-код",
+      );
     step(
       t("Join a friend", "Присоединиться"),
-      t(
-        "Paste their invitation. You’ll send a reply back in the same private chat.",
-        "Вставьте приглашение. Отправьте ответ в тот же личный чат.",
-      ),
+      !linksEnabled
+        ? t(
+            "Paste the invitation code from your friend.",
+            "Вставьте код приглашения от друга.",
+          )
+        : t(
+            "Paste the link or code your friend sent you.",
+            "Вставьте ссылку или код от друга.",
+          ),
     );
     $("input").hidden = false;
   }
@@ -359,7 +631,19 @@ function lost(left = false) {
   window.clearTimeout(expiry);
   control.onclose = null;
   peer.onconnectionstatechange = null;
+  lifetime.abort();
+  $("quick").hidden = $("joinPreview").hidden = true;
   record("connection lost");
+  finish();
+  for (const id of [
+    "another",
+    "chooseTab",
+    "received",
+    "shareCard",
+    "sendPage",
+    "shareStatus",
+  ])
+    $(id).hidden = true;
   if (connected) {
     presence.close();
     Effect.runFork(Scope.close(watch, Exit.void));
@@ -416,6 +700,21 @@ async function offer() {
     return;
   }
   if (connected || peer.connectionState === "closed") return;
+  if (respond) {
+    step(
+      t("Connecting you…", "Соединяем вас…"),
+      t("Keep Duet open.", "Не закрывайте Duet."),
+    );
+    expiry = window.setTimeout(() => {
+      if (!connected) lost();
+    }, 30000);
+    try {
+      await respond(code);
+    } catch {
+      linkFailed();
+    }
+    return;
+  }
   const image = qrImage(code);
   $("qrDetails").hidden = !image;
   $("copy").textContent = host
@@ -464,6 +763,7 @@ async function offer() {
     );
     codeInput.setAttribute("aria-label", codeInput.placeholder);
     $("accept").textContent = t("Watch together", "Смотреть вместе");
+    if (linksEnabled) await quick();
   } else
     step(
       friend
@@ -475,8 +775,9 @@ async function offer() {
       ),
     );
 }
-$("back").onclick = $("leave").onclick = () => {
+$("back").onclick = $("leave").onclick = async () => {
   if (connected) send({ type: "leave" });
+  await finish();
   peer?.close();
   location.reload();
 };
@@ -528,6 +829,12 @@ document.onpaste = (e) => {
   if (!myName || connected || $("setup").hidden || accept.disabled) return;
   const file = e.clipboardData?.files[0];
   const text = e.clipboardData?.getData("text/plain").trim();
+  if (reading) return;
+  if (text && isJoin(text) && ($("pair").hidden || !host)) {
+    e.preventDefault();
+    void previewLink(text);
+    return;
+  }
   if (
     !$("home").hidden &&
     (file || text?.startsWith("duet1:offer:") || text?.startsWith("df1:"))
@@ -555,6 +862,11 @@ $("input").onsubmit = async (e) => {
   if (accept.disabled) return;
   accept.disabled = true;
   const input = codeInput.value.trim();
+  if (!host && isJoin(input)) {
+    accept.disabled = false;
+    void previewLink(input);
+    return;
+  }
   let raw = input;
   let sender: SavedFriend | undefined;
   if (friend || input.startsWith("df1:")) {
@@ -568,6 +880,7 @@ $("input").onsubmit = async (e) => {
       raw = opened.code;
       sender = opened.friend;
     } catch {
+      if (respond || currentLink) return linkFailed();
       accept.disabled = false;
       codeInput.value = "";
       notify(
@@ -593,6 +906,7 @@ $("input").onsubmit = async (e) => {
     ),
   );
   if (!paired) {
+    if (respond || currentLink) return linkFailed();
     accept.disabled = false;
     codeInput.value = "";
     notify(
@@ -640,13 +954,40 @@ function action(paused: boolean, time: number) {
   send({ type: "action", paused, time, at: now() });
 }
 function pulse() {
-  if (!connected) return;
+  if (!connected || interrupted || control.bufferedAmount > 16384) return;
+  if (++samples % 10 === 0) {
+    if (rtt !== undefined) record("latency ms", rtt);
+    if (drift !== undefined) record("drift ms", drift);
+    calls?.sample();
+  }
   send({ type: "ping", at: now() });
   if (local && partnerReady && host && !remoteStall && !local.stalled)
     send({ ...local, type: "timeline" });
 }
 function receive(m: Control) {
   if (!connected) return;
+  if (m.type === "shareVideo") {
+    receiveVideo(m.video);
+    return;
+  }
+  if (m.type === "videoAccepted") {
+    const offered = outgoing;
+    if (offered?.video.url === m.url) {
+      outgoing = undefined;
+      if (tabId !== offered.id || !local) void followOffer(offered);
+    }
+    return;
+  }
+  if (m.type === "videoDeclined") {
+    outgoing = undefined;
+    shareStatus(
+      t(
+        "Maybe later. You can keep chatting.",
+        "Позже. Можно продолжить общение.",
+      ),
+    );
+    return;
+  }
   if (m.type === "leave") return lost(true);
   if (m.type === "profile") {
     sharedName = m.name;
@@ -673,6 +1014,7 @@ function receive(m: Control) {
   }
   if (m.type === "ping") return send({ type: "pong", start: m.at, at: now() });
   if (m.type === "pong") {
+    if (interrupted || m.start < validPingAfter) return;
     const elapsed = now() - m.start;
     if (rtt == null || elapsed < rtt * 1.5 + 10)
       offset = m.at - (m.start + elapsed / 2);
@@ -681,15 +1023,18 @@ function receive(m: Control) {
   }
   if (m.type === "ready") {
     partnerReady = m.ready;
+    if (partnerReady) shareStatus("");
+    refreshSharing();
     record(partnerReady ? "partner ready" : "partner not ready");
     remoteStall = false;
     if (!partnerReady) apply(true);
     if (partnerReady && host && local) send({ ...local, type: "timeline" });
     return;
   }
-  if (!local || !partnerReady) return;
+  if (!local || !partnerReady || interrupted) return;
   if (m.type === "buffer") {
     remoteStall = m.stalled;
+    if (m.stalled) record("remote buffering");
     if (!local.stalled) apply(remoteStall || m.paused, m.time);
   }
   if (
@@ -700,6 +1045,13 @@ function receive(m: Control) {
       offset == null
         ? 0
         : Math.max(0, Math.min(2, (now() + offset - m.at) / 1000));
+    // Avoid applying stale sync packets buffered during a network outage.
+    if (
+      m.type === "timeline" &&
+      offset !== undefined &&
+      now() + offset - m.at > 4000
+    )
+      return;
     const target = m.time + (m.paused ? 0 : delay);
     const delta =
       target -
@@ -712,13 +1064,187 @@ function receive(m: Control) {
     apply(m.paused, jump ? target : null, 1 + adjust);
   }
 }
+type PageChoice = { id: number; video: VideoLink };
+let outgoing: PageChoice | undefined;
+async function followOffer(offer: PageChoice) {
+  const page = await pageInfo(offer.id).catch(() => undefined);
+  if (!connected) return;
+  if (page?.video.url === offer.video.url) await follow(offer.id);
+  else {
+    if (port) {
+      port.disconnect();
+      detach();
+    }
+    shareStatus(
+      t(
+        "The video tab changed. Choose it again.",
+        "Вкладка изменилась. Выберите видео снова.",
+      ),
+    );
+  }
+}
+let incoming: VideoLink | undefined,
+  sharePreview: PageChoice | undefined,
+  opening = 0;
+async function pageInfo(id?: number) {
+  const tab =
+    id === undefined
+      ? (await chrome.tabs.query({ active: true, currentWindow: true }))[0]
+      : await chrome.tabs.get(id);
+  if (tab?.id === undefined || !tab.url) return;
+  const result = Schema.decodeUnknownOption(VideoLink)({
+    url: tab.url,
+    title: (tab.title ?? "")
+      .replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, "")
+      .slice(0, 160),
+  });
+  if (Option.isSome(result)) return { id: tab.id, video: result.value };
+  return undefined;
+}
+function shareStatus(message: string) {
+  $("shareStatus").textContent = message;
+  $("shareStatus").hidden = !message;
+}
+function refreshSharing() {
+  const busy = !!incoming || !!sharePreview || !connected;
+  $("chooseTab").hidden = busy || !!local;
+  $("attach").hidden = busy || !!local;
+  $("sendPage").hidden = busy || !local || partnerReady;
+  $("shareCard").hidden = !connected || !sharePreview;
+  $("received").hidden = !connected || !incoming;
+}
+function receiveVideo(video: VideoLink) {
+  incoming = video;
+  sharePreview = undefined;
+  $("sentBy").textContent = t(
+    `${peerName()} wants to watch`,
+    `${peerName()} предлагает посмотреть`,
+  );
+  $("receivedTitle").textContent = video.title;
+  $("receivedSite").textContent = video.url;
+  shareStatus("");
+  refreshSharing();
+  $("bar").scrollTop = 0;
+}
+async function showShare(id?: number) {
+  const page = await pageInfo(id).catch(() => undefined);
+  if (
+    !page ||
+    !connected ||
+    incoming ||
+    (await Effect.runPromise(videoInTab(page.id)))._tag !== "Found"
+  )
+    return notify(
+      t("Choose a video tab first.", "Сначала выберите вкладку с видео."),
+    );
+  sharePreview = page;
+  $("shareTitle").textContent = page.video.title;
+  $("shareSite").textContent = page.video.url;
+  $("shareVideo").textContent = t(
+    `Share with ${peerName()}`,
+    `Отправить: ${peerName()}`,
+  );
+  refreshSharing();
+  $("bar").scrollTop = 0;
+}
+$("another").onclick = () => {
+  more.open = false;
+  void showShare();
+};
+$("sendPage").onclick = () => showShare(tabId);
+$("dismissShare").onclick = () => {
+  sharePreview = undefined;
+  refreshSharing();
+};
+$("shareVideo").onclick = async () => {
+  const page = sharePreview;
+  if (!page) return;
+  const current = await pageInfo(page.id).catch(() => undefined);
+  if (
+    !current ||
+    current.video.url !== page.video.url ||
+    sharePreview !== page ||
+    !connected
+  ) {
+    sharePreview = undefined;
+    refreshSharing();
+    return notify(
+      t(
+        "Page changed. Select the video again.",
+        "Страница изменилась. Выберите видео снова.",
+      ),
+    );
+  }
+  outgoing = page;
+  send({ type: "shareVideo", video: page.video });
+  sharePreview = undefined;
+  refreshSharing();
+  shareStatus(
+    t(
+      `Waiting for ${peerName()} to open the video…`,
+      `Ждём, пока ${peerName()} откроет видео…`,
+    ),
+  );
+};
+$("later").onclick = () => {
+  send({ type: "videoDeclined" });
+  incoming = undefined;
+  refreshSharing();
+};
+$("openVideo").onclick = async () => {
+  const video = incoming;
+  if (!video) return;
+  incoming = undefined;
+  refreshSharing();
+  try {
+    const tab = await chrome.tabs.create({ url: video.url, active: true });
+    if (tab.id === undefined) throw Error();
+    send({ type: "videoAccepted", url: video.url });
+    await follow(tab.id);
+  } catch {
+    if (connected) receiveVideo(video);
+  }
+};
+async function follow(id: number) {
+  const task = ++opening;
+  if (port) {
+    port.disconnect();
+    detach();
+  }
+  tabId = id;
+  shareStatus(t("Looking for the video…", "Ищем видео…"));
+  await Effect.runPromise(
+    Effect.promise(async () => {
+      if (connected && task === opening && !port) await attach(id, true);
+    }).pipe(
+      Effect.repeat({
+        schedule: Schedule.spaced(500),
+        times: 29,
+        while: () => connected && task === opening && !port,
+      }),
+    ),
+  );
+  if (task === opening && connected)
+    shareStatus(
+      port
+        ? partnerReady
+          ? ""
+          : t("Waiting for your friend…", "Ждём друга…")
+        : t(
+            "Start the video, then choose Use this tab.",
+            "Запустите видео и выберите вкладку.",
+          ),
+    );
+}
+
 let attaching = false;
-async function attach() {
+async function attach(id?: number, quiet = false) {
   if (port || !connected || attaching) return;
   attaching = true;
   try {
-    const selection = await Effect.runPromise(selectVideo);
+    const selection = await Effect.runPromise(videoInTab(id));
     if (!connected) return;
+    if (quiet && selection._tag !== "Found") return;
     if (selection._tag === "Unavailable")
       return notify(
         t(
@@ -753,7 +1279,11 @@ async function attach() {
     attaching = false;
   }
 }
-$("attach").onclick = attach;
+$("attach").onclick = () => {
+  ++opening;
+  shareStatus("");
+  void attach();
+};
 function detach() {
   record("player detached");
   port = null;
@@ -765,7 +1295,7 @@ function detach() {
   );
   $("metrics").textContent = "";
   $("play").hidden = $("controls").hidden = true;
-  $("attach").hidden = !connected;
+  refreshSharing();
   historyBox.setAttribute("aria-pressed", "false");
 }
 chrome.runtime?.onConnect.addListener((p) => {
@@ -779,7 +1309,9 @@ chrome.runtime?.onConnect.addListener((p) => {
     return;
   port = p;
   toolbar(false);
-  p.onDisconnect.addListener(detach);
+  p.onDisconnect.addListener(() => {
+    if (p === port) detach();
+  });
   p.onMessage.addListener((raw: unknown) => {
     if (p !== port || !connected) return;
     const parsed = parsePlayerEvent(raw);
@@ -819,13 +1351,14 @@ chrome.runtime?.onConnect.addListener((p) => {
       );
       return;
     }
+    if (m.type === "buffer" && m.stalled) record("local buffering");
     const first = !local;
     local = { ...m, at: now() };
     if (first) {
       record("player attached");
       send({ type: "ready", ready: true });
       $("play").hidden = $("controls").hidden = false;
-      $("attach").hidden = true;
+      refreshSharing();
     }
     if (partnerReady && (m.type === "action" || m.type === "buffer"))
       send({ ...local, type: m.type });

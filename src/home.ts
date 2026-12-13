@@ -101,8 +101,8 @@ export const Home = Html.component({
         .children(
           found
             ? t(
-                "Open the same video on both screens. Either of you can pause or skip ahead.",
-                "Откройте одно и то же видео. Любой из вас может поставить на паузу или перемотать.",
+                "Invite a friend to watch this video with you.",
+                "Пригласите друга посмотреть это видео вместе.",
               )
             : t(
                 "Click Duet on a video tab. You can invite a friend now, too.",

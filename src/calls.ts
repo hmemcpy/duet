@@ -1,9 +1,9 @@
 import { element as $, field } from "./dom";
 import type { Call, Device } from "./protocol";
 import { Effect, Result } from "effect";
-import { acquire } from "./device";
+import { acquire, cameraConstraints, tuneCamera } from "./device";
 import { t } from "./language";
-import { observe, record } from "./diagnostics";
+import { observe, record, networkStats } from "./diagnostics";
 
 interface Ring {
   id: string;
@@ -41,6 +41,29 @@ export function setupCalls(
     $("callError").textContent = text;
     $("callError").hidden = !text;
   };
+  const lowData = field("lowData", HTMLInputElement);
+  lowData.onchange = async () => {
+    const c = call;
+    if (c?.state !== "live" || !c.tracks.video) return;
+    const sender = c.pc.getSenders().find((s) => s.track === c.tracks.video);
+    if (!sender) return;
+    lowData.disabled = true;
+    try {
+      await c.tracks.video.applyConstraints(cameraConstraints(lowData.checked));
+      await tuneCamera(sender, lowData.checked);
+    } catch {
+      if (call === c)
+        error(
+          t(
+            "Camera quality change failed. Try turning the camera off and on.",
+            "Не удалось изменить качество. Выключите и включите камеру.",
+          ),
+        );
+    } finally {
+      lowData.disabled = false;
+    }
+  };
+  let interrupted = false;
   let collapsed = false;
   $("collapse").onclick = () => {
     collapsed = !collapsed;
@@ -55,13 +78,13 @@ export function setupCalls(
     $("endCall").hidden = state === "idle" || state === "incoming";
     $("endCall").textContent =
       state === "outgoing" ? t("Cancel", "Отмена") : t("End call", "Завершить");
-    $("devices").hidden = state !== "live";
+    $("devices").hidden = $("quality").hidden = state !== "live";
     $("callState").textContent = {
       idle: "",
       incoming: t(`${peerName()} is calling`, `${peerName()} звонит`),
       outgoing: t(`Calling ${peerName()}…`, `Вызов: ${peerName()}…`),
       connecting: t("Connecting call…", "Соединение…"),
-      live: "",
+      live: interrupted ? t("Reconnecting…", "Восстанавливаем связь…") : "",
     }[state];
     const active = call && "pc" in call ? call : null;
     const flag = (on?: boolean) => (on ? t("on", "вкл.") : t("off", "выкл."));
@@ -79,6 +102,14 @@ export function setupCalls(
       button.disabled = !!active?.busy[kind];
       button.textContent = `${kind === "audio" ? t("Mic", "Микрофон") : t("Camera", "Камера")} ${button.disabled ? "…" : flag(on)}`;
       button.setAttribute("aria-pressed", String(on));
+      button.title =
+        kind === "audio"
+          ? on
+            ? t("Mute microphone", "Выключить микрофон")
+            : t("Turn on microphone", "Включить микрофон")
+          : on
+            ? t("Turn off camera", "Выключить камеру")
+            : t("Turn on camera", "Включить камеру");
     }
     self.hidden = !active?.tracks.video;
     partner.hidden = !active?.remote.video;
@@ -94,6 +125,7 @@ export function setupCalls(
     clearTimeout(timer);
     const old = call;
     call = null;
+    interrupted = false;
     collapsed = false;
     if ("pc" in old) {
       for (const track of Object.values(old.tracks)) track.stop();
@@ -170,10 +202,18 @@ export function setupCalls(
       if (pc.connectionState === "connected") {
         clearTimeout(timer);
         c.state = "live";
+        interrupted = false;
         draw();
-      } else if (
-        ["failed", "disconnected", "closed"].includes(pc.connectionState)
-      )
+      } else if (pc.connectionState === "disconnected" && c.state === "live") {
+        if (!interrupted) {
+          interrupted = true;
+          draw();
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            if (call === c) end(t("Call disconnected.", "Звонок прерван."));
+          }, 12000);
+        }
+      } else if (["failed", "closed"].includes(pc.connectionState))
         end(t("Call disconnected.", "Звонок прерван."));
     };
     pc.ontrack = ({ track }) => {
@@ -297,7 +337,37 @@ export function setupCalls(
         send({ type: "call", event: "device", id: c.id, kind, on: false });
         await sender.replaceTrack(null);
       } else {
-        const result = await Effect.runPromise(Effect.result(acquire(kind)));
+        const device = kind === "audio" ? "microphone" : "camera";
+        const permission = await navigator.permissions
+          .query({ name: device })
+          .catch(() => null);
+        if (call !== c) return;
+        if (permission?.state === "prompt") {
+          record("permission needed");
+          // Chrome may suppress the first prompt inside the side panel.
+          // Request just this device in a visible extension page, keeping the
+          // one-time grant alive until the user explicitly enables the track.
+          const url = chrome.runtime.getURL("access.html") + "#" + kind;
+          const existing = (
+            await chrome.tabs.query({ currentWindow: true })
+          ).find((tab) => tab.url === url);
+          if (call !== c) return;
+          if (existing?.id !== undefined) {
+            await chrome.tabs.update(existing.id, { active: true });
+            await chrome.tabs.reload(existing.id);
+          } else await chrome.tabs.create({ url });
+          if (call === c)
+            error(
+              t(
+                "Allow access in the new tab, then press the device button again.",
+                "Разрешите доступ в новой вкладке и снова нажмите кнопку устройства.",
+              ),
+            );
+          return;
+        }
+        const result = await Effect.runPromise(
+          Effect.result(acquire(kind, lowData.checked)),
+        );
         if (Result.isFailure(result)) {
           record(
             `${kind} ${result.failure.blocked ? "blocked" : "unavailable"}`,
@@ -325,7 +395,20 @@ export function setupCalls(
         track.onended = () => {
           if (call === c && c.tracks[kind] === track) toggle(kind);
         };
-        if (kind === "video") self.srcObject = stream;
+        if (kind === "video") {
+          self.srcObject = stream;
+          await tuneCamera(sender, lowData.checked).catch(() => {
+            if (call === c)
+              error(
+                t(
+                  "Couldn’t set the camera bitrate.",
+                  "Не удалось задать битрейт камеры.",
+                ),
+              );
+          });
+          if (call !== c) return;
+          if (track.readyState !== "live") throw Error("Device stopped");
+        }
         record(`${kind} on`);
         send({ type: "call", event: "device", id: c.id, kind, on: true });
       }
@@ -360,6 +443,9 @@ export function setupCalls(
   send({ type: "call", event: "hello" });
   return {
     draw,
+    sample() {
+      if (call?.state === "live") void networkStats(call.pc).catch(() => {});
+    },
     receive,
     close() {
       supported = false;

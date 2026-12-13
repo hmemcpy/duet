@@ -86,7 +86,33 @@ const Call = S.Union([
   }),
 ]);
 export type Call = typeof Call.Type;
+export const VideoLink = S.Struct({
+  url: S.String.check(
+    S.isMaxLength(4096),
+    S.makeFilter((raw) => {
+      try {
+        const u = new URL(raw);
+        return (
+          /^https?:$/.test(u.protocol) &&
+          !u.username &&
+          !u.password &&
+          raw === u.href
+        );
+      } catch {
+        return false;
+      }
+    }),
+  ),
+  title: S.String.check(
+    S.isMaxLength(160),
+    S.isPattern(/^[^\p{Cc}\u202a-\u202e\u2066-\u2069]*$/u),
+  ),
+});
+export type VideoLink = typeof VideoLink.Type;
 const Control = S.Union([
+  S.Struct({ type: S.Literal("shareVideo"), video: VideoLink }),
+  S.Struct({ type: S.Literal("videoDeclined") }),
+  S.Struct({ type: S.Literal("videoAccepted"), url: VideoLink.fields.url }),
   S.Struct({ type: S.Literal("profile"), name: DisplayName }),
   S.Struct({ type: S.Literal("typing"), active: S.Boolean }),
   S.Struct({ type: S.Literal("leave") }),

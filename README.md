@@ -8,7 +8,7 @@ Duet uses a private peer-to-peer connection between your browsers.
 
 ## Watch together
 
-Open the same video in Chrome and click **Duet**. Choose **Invite someone** and send the invite to your friend in a private chat. Paste their reply into Duet and click **Watch together**.
+Open the video in Chrome and choose **Invite someone** in Duet. Exchange the invitation and reply in a private chat. Once you’re connected, share the video from the panel.
 
 [Setup](docs/settings.png) · [Invitation](docs/watch.png) · [Incoming call](docs/call.jpg) · [Privacy](PRIVACY.md)
 

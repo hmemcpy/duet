@@ -1,3 +1,4 @@
+import { isJoin } from "./join";
 chrome.action.onClicked.addListener((tab) =>
   chrome.sidePanel.open({ windowId: tab.windowId }),
 );
@@ -51,3 +52,38 @@ chrome.runtime.onMessage.addListener((request, sender, reply) => {
     .then(reply);
   return true;
 });
+
+chrome.runtime.onMessageExternal.addListener(
+  (message: unknown, sender, reply) => {
+    const id = sender.tab?.windowId;
+    if (
+      id === undefined ||
+      sender.frameId !== 0 ||
+      !sender.url ||
+      !message ||
+      typeof message !== "object" ||
+      !("type" in message) ||
+      message.type !== "duetJoin" ||
+      !("url" in message) ||
+      !isJoin(message.url) ||
+      sender.origin !== new URL(message.url).origin ||
+      (message.url !== sender.url && message.url.split("#")[0] !== sender.url)
+    )
+      return;
+    // Keep the user gesture for opening Chrome's native panel. The receiver
+    // reviews the invitation before starting WebRTC or opening the video.
+    const url = message.url;
+    chrome.sidePanel
+      .open({ windowId: id })
+      .then(() =>
+        chrome.storage.session.set({
+          ["join-" + id]: { url, expires: Date.now() + 300000 },
+        }),
+      )
+      .then(
+        () => reply(true),
+        () => reply(false),
+      );
+    return true;
+  },
+);

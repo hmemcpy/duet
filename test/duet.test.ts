@@ -119,14 +119,14 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     await page.bringToFront();
     const permission = (
       name: "microphone" | "camera",
-      setting: "denied" | "granted",
+      setting: "prompt" | "denied" | "granted",
     ) =>
       cdp.send("Browser.setPermission", {
         permission: { name },
         setting,
         origin: `chrome-extension://${id}`,
       });
-    return { page, player, panel, permission };
+    return { page, player, panel, permission, cdp };
   }
   const screenshot = async (p: Page, name: string) => {
     assert.ok(
@@ -144,10 +144,38 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     viewer("Asia/Jerusalem", "Alex", 400, "/"),
     viewer("Europe/Moscow", "Samira", 320, "/embed"),
   ]);
+  const network = await b.panel.context().newCDPSession(b.panel);
+  await network.send("Network.enable");
+  const throttle = (latency: number, packetLoss: number) =>
+    network.send("Network.emulateNetworkConditionsByRule", {
+      offline: false,
+      matchedNetworkConditions: [
+        {
+          urlPattern: "",
+          latency,
+          packetLoss,
+          downloadThroughput: 64000,
+          uploadThroughput: 32000,
+        },
+      ],
+    });
+  if (process.env.DUET_NETWORK === "1") await throttle(1, 0);
   await a.panel.getByText("Watch this together").waitFor();
   await screenshot(a.panel, "home");
+  await a.page.bringToFront();
+  await b.page.bringToFront();
   await a.panel.getByRole("button", { name: "Invite someone" }).click();
   await b.panel.getByRole("button", { name: "I have an invitation" }).click();
+  const linksEnabled = await a.panel.evaluate(
+    () => !!chrome.runtime.getManifest().externally_connectable,
+  );
+  if (linksEnabled) {
+    await a.panel.waitForSelector("#inviteLink");
+    await a.panel.waitForSelector("#includeVideo");
+    assert.equal(await a.panel.isChecked("#includeVideo"), false);
+    await screenshot(a.panel, "link-ready");
+    await a.panel.click("#manual");
+  }
   await a.panel.waitForSelector("#copy");
   await screenshot(a.panel, "invite-step");
   async function exportLog(panel: Page) {
@@ -385,6 +413,82 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     assert.equal(await panel.getAttribute("#cam", "aria-pressed"), "false");
   }
   await screenshot(b.panel, "in-call");
+  await b.panel.check("#lowData");
+  assert.equal(await b.panel.getAttribute("#cam", "aria-pressed"), "false");
+  if (process.env.DUET_NETWORK === "1") {
+    try {
+      await throttle(700, 0);
+      const start = Date.now();
+      await b.panel.fill("#message", "delay sample");
+      await b.panel.press("#message", "Enter");
+      await a.panel.getByText("delay sample").waitFor();
+      const ms = Date.now() - start;
+      console.log("Delayed chat ms", ms);
+      assert.ok(ms >= 300);
+      await throttle(1400, 0);
+      const before = Date.now();
+      await b.panel.fill("#message", "slow link");
+      await b.panel.press("#message", "Enter");
+      await a.panel.getByText("slow link").waitFor();
+      await a.panel.fill("#message", "slow reply");
+      await a.panel.press("#message", "Enter");
+      await b.panel.getByText("slow reply").waitFor();
+      const elapsed = Date.now() - before;
+      console.log("Impaired chat exchange ms", elapsed);
+      assert.ok(elapsed >= 1200);
+      await throttle(0, 100);
+      await a.panel
+        .getByText("Connection interrupted…")
+        .waitFor({ timeout: 15000 });
+      console.log("Observed ICE interruption");
+    } finally {
+      await network.send("Network.emulateNetworkConditionsByRule", {
+        offline: false,
+        matchedNetworkConditions: [],
+      });
+    }
+    await a.panel.getByRole("heading", { name: "Sam", exact: true }).waitFor();
+    await b.panel.fill("#message", "after outage");
+    await b.panel.press("#message", "Enter");
+    await a.panel.getByText("after outage").waitFor();
+    await a.panel.waitForSelector("#devices");
+    await b.panel.waitForSelector("#devices");
+    await a.player.evaluate(() => {
+      const video = document.querySelector("video");
+      if (video) video.currentTime = 8;
+    });
+    await b.player.waitForFunction(
+      () =>
+        Math.abs((document.querySelector("video")?.currentTime ?? 0) - 8) < 0.5,
+    );
+    console.log("Playback synchronized after reconnection");
+    assert.match(await exportLog(a.panel), /reconnecting[\s\S]*reconnected/);
+  }
+  for (const [device, button, fragment] of [
+    ["microphone", "#mic", "audio"],
+    ["camera", "#cam", "video"],
+  ] as const) {
+    await b.permission(device, "prompt");
+    const opened = b.panel.context().waitForEvent("page");
+    await b.panel.click(button);
+    const prompt = await opened;
+    await prompt.waitForURL("**/access.html#" + fragment);
+    await prompt.locator("main h1").waitFor();
+    assert.equal(await b.panel.getAttribute(button, "aria-pressed"), "false");
+    await screenshot(prompt, "permission-" + device);
+    await prompt.close();
+    // Return to prompt after a temporary grant expires without using hardware.
+    await b.permission(device, "granted");
+    await b.permission(device, "prompt");
+    const retry = b.panel.context().waitForEvent("page");
+    await b.panel.click(button);
+    const again = await retry;
+    await again.waitForURL("**/access.html#" + fragment);
+    assert.equal(await b.panel.getAttribute(button, "aria-pressed"), "false");
+    await again.close();
+  }
+  await b.page.bringToFront();
+
   await b.panel.bringToFront();
   for (const [device, button] of [
     ["microphone", "#mic"],
@@ -500,7 +604,10 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await a.panel.getByText("Sam", { exact: true }).waitFor();
   await b.panel.getByText("Alex", { exact: true }).waitFor();
   await screenshot(b.panel, "friends");
+  await a.page.bringToFront();
+  await b.page.bringToFront();
   await b.panel.getByText("Invite", { exact: true }).click();
+  if (linksEnabled) await b.panel.click("#manual");
   for (const [from, to, selector] of [
     [b, a, "#returnCode"],
     [a, b, "#code"],
@@ -538,10 +645,197 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await a.panel.fill("#message", "Hello again");
   await a.panel.press("#message", "Enter");
   await b.panel.getByText("Hello again").waitFor();
+  await b.player.evaluate(() => document.querySelector("video")?.pause());
+  await b.panel.getByText("Paused", { exact: true }).waitFor();
   await screenshot(b.panel, "reconnected");
+  await a.page.goto("about:blank");
+  await a.panel.waitForSelector("#attach");
+  await b.panel.waitForSelector("#sendPage");
+  await b.panel.click("#sendPage");
+  await b.panel.click("#shareVideo");
+  await a.panel.waitForSelector("#openVideo");
+  await screenshot(a.panel, "received");
+  assert.equal(await a.panel.textContent("#receivedSite"), b.page.url());
+  await a.panel.click("#later");
+  await b.panel.getByText(/Maybe later. You can/).waitFor();
+  await b.panel.click("#sendPage");
+  await b.panel.click("#shareVideo");
+  const opening = a.panel.context().waitForEvent("page");
+  await a.panel.click("#openVideo");
+  const openedVideo = await opening;
+  await openedVideo.waitForURL(b.page.url());
+  await a.panel.getByText("Paused", { exact: true }).waitFor();
+  await b.panel.getByText("Paused", { exact: true }).waitFor();
+  await screenshot(a.panel, "opened");
   await b.panel.click("#leave");
+  if (process.env.DUET_LINK_TEST === "1") {
+    await openedVideo.close();
+    await a.panel.reload();
+    await a.panel.waitForSelector("#create");
+    await b.page.bringToFront();
+    await b.panel.getByText("Invite", { exact: true }).click();
+    await b.panel.check("#includeVideo");
+    await b.panel.bringToFront();
+    await b.panel.click("#inviteLink");
+    await b.panel.getByText("Copy link again").waitFor();
+    const savedLink = await b.panel.evaluate(() =>
+      navigator.clipboard.readText(),
+    );
+    await a.panel.bringToFront();
+    await a.panel.evaluate(
+      (text) => navigator.clipboard.writeText(text),
+      savedLink,
+    );
+    await a.panel.keyboard.press("ControlOrMeta+V");
+    await a.panel.click("#joinOnly");
+    await a.panel.getByRole("heading", { name: "Sam" }).waitFor();
+    await b.panel.getByRole("heading", { name: "Alex" }).waitFor();
+    await b.panel.waitForSelector("#sendPage");
+    assert.ok(
+      !a.panel
+        .context()
+        .pages()
+        .some((p) => p.url() === b.page.url()),
+    );
+    await b.panel.click("#leave");
+    t.diagnostic(
+      "Saved friends joined by link without opening the shared video",
+    );
+  }
   b.panel.once("dialog", (dialog) => dialog.accept());
   await b.panel.getByText("Forget", { exact: true }).click();
   await b.panel.reload();
+  await b.panel.waitForSelector("#create");
+  const saved = await exportLog(b.panel);
+  assert.match(saved, /session duration s/);
+  assert.match(saved, /call connection connected/);
+  const settings = await b.panel.context().newPage();
+  await settings.goto(new URL("access.html", b.panel.url()).href);
+  await settings.click("#clear");
+  await settings.getByText("Log cleared.").waitFor();
+  assert.doesNotMatch(await exportLog(b.panel), /call connection connected/);
+  await settings.close();
   assert.equal(await b.panel.isVisible("#friends"), false);
+  if (process.env.DUET_LINK_TEST === "1") {
+    await a.panel.reload();
+    await a.panel.waitForSelector("#create");
+    await b.panel.waitForSelector("#create");
+    await b.page.bringToFront();
+    await b.panel.click("#create");
+    await b.panel.waitForSelector("#includeVideo");
+    await b.panel.check("#includeVideo");
+    await b.panel.bringToFront();
+    await b.panel.click("#inviteLink");
+    await b.panel.getByText("Copy link again").waitFor();
+    const link = await b.panel.evaluate(() => navigator.clipboard.readText());
+    assert.ok(
+      link.includes("/join/") && link.includes("#") && !link.includes("duet1:"),
+    );
+    if (process.env.DUET_BRIDGE_TEST === "1") {
+      // The published landing page targets the store ID. This isolated
+      // profile has a different unpacked ID, so address that ID directly.
+      const landing = await a.panel.context().newPage();
+      const extensionId = new URL(a.panel.url()).hostname;
+      await a.panel.close();
+      await landing.goto(link);
+      const result = await landing.evaluate(
+        (id) =>
+          chrome.runtime.sendMessage(id, {
+            type: "duetJoin",
+            url: location.href,
+          }),
+        extensionId,
+      );
+      assert.equal(result, true);
+      const { targetInfos } = await a.cdp.send("Target.getTargets", {
+        filter: [{}],
+      });
+      const panelTarget = targetInfos.find(
+        (x) =>
+          x.url === "chrome-extension://" + extensionId + "/panel.html" &&
+          x.type !== "tab",
+      );
+      assert.ok(panelTarget);
+      const { sessionId } = await a.cdp.send("Target.attachToTarget", {
+        targetId: panelTarget.targetId,
+      });
+      const clicked = new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(
+          () => reject(Error("No invitation preview in native panel")),
+          12000,
+        );
+        a.cdp.on("Target.receivedMessageFromTarget", (event) => {
+          if (event.sessionId !== sessionId) return;
+          const response = JSON.parse(event.message);
+          if (response.id !== 1) return;
+          clearTimeout(timeout);
+          if (response.result?.result?.value === true) resolve();
+          else reject(Error("Native panel did not show the intended video"));
+        });
+      });
+      const load = landing.context().waitForEvent("page");
+      await a.cdp.send("Target.sendMessageToTarget", {
+        sessionId,
+        message: JSON.stringify({
+          id: 1,
+          method: "Runtime.evaluate",
+          params: {
+            awaitPromise: true,
+            returnByValue: true,
+            expression: `new Promise(resolve=>{
+            const check=()=>{
+              const join=document.querySelector('#joinNow');
+              if (!join?.getClientRects().length) return setTimeout(check,50);
+              if(document.querySelector('#joinSite').textContent !== ${JSON.stringify(b.page.url())}) return resolve(false);
+              join.click();
+              resolve(true);
+            };
+            check();
+          })`,
+          },
+        }),
+      });
+      await clicked;
+      await (await load).waitForURL(b.page.url());
+      await b.panel.getByText("Paused", { exact: true }).waitFor();
+      t.diagnostic(
+        "Join opened the native side panel and paired after acceptance",
+      );
+      return;
+    } else {
+      await a.panel.bringToFront();
+      await a.panel.evaluate(
+        (text) => navigator.clipboard.writeText(text),
+        link,
+      );
+      await a.panel.keyboard.press("ControlOrMeta+V");
+    }
+    await a.panel.waitForSelector("#joinNow");
+    await screenshot(a.panel, "join-preview");
+    assert.equal(await a.panel.textContent("#joinSite"), b.page.url());
+    assert.ok(
+      !a.panel
+        .context()
+        .pages()
+        .some((p) => p.url() === b.page.url()),
+    );
+    const load = a.panel.context().waitForEvent("page");
+    await a.panel.click("#joinNow");
+    const videoTab = await load;
+    await videoTab.waitForURL(b.page.url());
+    await a.panel.getByText("Paused", { exact: true }).waitFor();
+    await b.panel.getByText("Paused", { exact: true }).waitFor();
+    await a.panel.fill("#message", "Joined by link");
+    await a.panel.press("#message", "Enter");
+    await b.panel.getByText("Joined by link").waitFor();
+    const safe = await exportLog(b.panel);
+    assert.ok(
+      !safe.includes(link) &&
+        !safe.includes("Joined by link") &&
+        !safe.includes(b.page.url()),
+    );
+    t.diagnostic(
+      "Invitation link paired two profiles and opened the selected video after consent",
+    );
+  }
 });

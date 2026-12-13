@@ -8,7 +8,7 @@ Use the **Entertainment** category. Chrome reads the title and short description
 
 Watch a video with a friend, even when you’re miles apart. If you pause to talk about a scene or rewind to catch something you missed, the video pauses or rewinds for both of you.
 
-Open the same video in both browsers. Choose “Invite someone” in Duet and send the invitation in a private chat. Your friend chooses “I have an invitation” and sends back a reply. Paste it into Duet and click “Watch together”. Keep the side panel open while you watch.
+Choose “Invite someone” and exchange the invitation and reply in a private chat. Once connected, you can share the video from the panel.
 
 Chat, react or draw on a still frame right beside the video. You can start a call whenever you like. Your microphone and camera stay off until you turn each one on.
 
@@ -16,13 +16,13 @@ You each stream the video from the original site, so you both need access to it.
 
 Duet needs access to all sites because a page can load its player from another site. It finds players locally in your browser. You can hide the “Watch together” button in Settings.
 
-Your browsers connect directly, without a Duet account. Share invitations and replies privately because they can include IP addresses. Some networks block direct connections.
+Chat and calls travel directly between your browsers. Share invitations and replies privately because they can include IP addresses. Some networks block direct connections.
 
 ## Русский
 
 Смотрите видео вдвоём, даже если вы далеко друг от друга. Хотите обсудить сцену или ещё раз посмотреть момент, который пропустили? Поставьте видео на паузу или отмотайте назад. То же самое произойдёт у друга.
 
-Откройте одно и то же видео в обоих браузерах. В Duet нажмите «Пригласить друга» и отправьте приглашение в личном сообщении. Друг нажмёт «У меня есть приглашение» и пришлёт ответ. Вставьте его в Duet и начните просмотр. Оставьте боковую панель открытой.
+Нажмите «Пригласить друга» и обменяйтесь приглашением и ответом в личной переписке. После подключения можно отправить видео из боковой панели.
 
 В чате рядом с видео можно переписываться, отправлять реакции и рисовать на кадрах. Можно и созвониться. Микрофон и камера выключены, пока вы сами их не включите по отдельности.
 
@@ -30,7 +30,7 @@ Your browsers connect directly, without a Duet account. Share invitations and re
 
 Плеер может загружаться с другого сайта, поэтому Duet нужен доступ ко всем сайтам. Поиск плееров происходит в вашем браузере. Кнопку «Смотреть вместе» можно скрыть в настройках.
 
-Браузеры соединяются напрямую. Регистрироваться в Duet не нужно. В приглашении и ответе могут быть IP-адреса, поэтому отправляйте их только в личной переписке. Некоторые сети блокируют прямые соединения.
+Сообщения и звонки передаются напрямую между браузерами. В приглашении и ответе могут быть IP-адреса, поэтому отправляйте их только в личной переписке. Некоторые сети блокируют прямые соединения.
 
 ## Review instructions
 

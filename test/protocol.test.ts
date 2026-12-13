@@ -150,3 +150,22 @@ test("pairing accepts data only and bounds decompressed input", async () => {
     assert.ok(Result.isFailure(await decode(raw)));
   }
 });
+
+test("video invitations reject unsafe schemes, credentials and misleading titles", () => {
+  const decode = (url: string, title = "Video") =>
+    Option.isSome(
+      parseControl(
+        JSON.stringify({ type: "shareVideo", video: { url, title } }),
+      ),
+    );
+  assert.ok(decode("https://example.org/watch?v=8"));
+  for (const url of [
+    "javascript:alert(1)",
+    "file:///etc/hosts",
+    "chrome://settings/",
+    "https://user:pw@example.com/",
+    "https://example.com/" + "x".repeat(4096),
+  ])
+    assert.equal(decode(url), false);
+  assert.equal(decode("https://example.org/", "abc\u202e"), false);
+});

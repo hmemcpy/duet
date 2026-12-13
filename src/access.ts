@@ -1,3 +1,4 @@
+import { clearLog, downloadLog, record } from "./diagnostics";
 import { Effect, Layer, Result, Schema } from "effect";
 import { BrowserHost } from "effect/ui/html";
 import { acquire } from "./device";
@@ -14,8 +15,71 @@ import {
 import { localize, t } from "./language";
 
 async function setup() {
+  const failed = () => {
+    $("logStatus").textContent = t(
+      "Couldn’t access the log.",
+      "Журнал недоступен.",
+    );
+  };
+  $("download").onclick = () => downloadLog().catch(failed);
+  $("clear").onclick = () =>
+    clearLog()
+      .then(() => {
+        $("logStatus").textContent = t("Log cleared.", "Журнал очищен.");
+      })
+      .catch(failed);
   const prefs = await Effect.runPromise(readSettings);
   localize(prefs.language);
+  const request = location.hash.slice(1);
+  if (request === "audio" || request === "video") {
+    const mic = request === "audio";
+    const title = mic
+      ? t("Allow microphone access", "Разрешить доступ к микрофону")
+      : t("Allow camera access", "Разрешить доступ к камере");
+    document.title = title;
+    const main = document.createElement("main"),
+      heading = document.createElement("h1"),
+      detail = document.createElement("p"),
+      button = document.createElement("button");
+    heading.textContent = title;
+    detail.textContent = t(
+      "Chrome will ask for permission. Nothing is sent to your friend.",
+      "Chrome запросит доступ. Друг ничего не увидит и не услышит.",
+    );
+    button.textContent = title;
+    button.className = "primary";
+    main.append(heading, detail, button);
+    document.body.replaceChildren(main);
+    document.body.hidden = false;
+    button.onclick = async () => {
+      button.disabled = true;
+      const result = await Effect.runPromise(Effect.result(acquire(request)));
+      if (Result.isSuccess(result)) {
+        for (const track of result.success.getTracks()) track.stop();
+        record("permission granted");
+        detail.textContent = t(
+          "Allowed. Keep this tab open for temporary access. Turn the device on in the call when you’re ready.",
+          "Доступ разрешён. Для временного доступа оставьте вкладку открытой. Включите устройство в звонке.",
+        );
+        button.hidden = true;
+      } else {
+        record(
+          result.failure.blocked ? "permission denied" : "permission failed",
+        );
+        detail.textContent = result.failure.blocked
+          ? t(
+              "Allow Duet in Chrome and system settings, then try again.",
+              "Разрешите доступ в Chrome и настройках системы.",
+            )
+          : t(
+              "Check your device and try again.",
+              "Проверьте устройство и повторите.",
+            );
+        button.disabled = false;
+      }
+    };
+    return;
+  }
   const language = field("language", HTMLSelectElement),
     floating = field("floating", HTMLInputElement);
   const initialName = sessionStorage.getItem("draftName") ?? prefs.name ?? "";

@@ -6,9 +6,17 @@ Duet asks for a name before the first invitation. All access choices are separat
 
 While watching together, move over the video to see the toolbar. The camera opens a private preview in chat. The paper plane sends the current frame immediately and leaves your draft alone. Close the toolbar with × and bring it back with **Show video toolbar** in chat. Hover over a shared image to draw, save or delete your copy.
 
-## The invitation still needs a reply
+## Invitations and video links
 
-With no signaling server, each browser needs the other person's connection details. Duet hides the raw text behind a copy button and offers a QR image. A saved friendship encrypts the next exchange but cannot deliver it. The local nickname takes precedence over the shared name. Neither identifies the friend cryptographically. The pairing key still requires contributions from both people.
+The trial uses manual pairing until the Worker is deployed. In builds with the invitation origin enabled, a new invitation uses a single-use link. The sender can include the current video after reviewing its address. The recipient chooses whether to open it. Once connected, either person can offer a new link from **•••**. A received link never navigates a tab without a click.
+
+**Use a code or QR instead** keeps the original offer and reply exchange. Saved friends can use either method. Their pairing key protects the connection details in both cases.
+
+## Calls and diagnostics
+
+Both devices start off. The first request for each device opens a dedicated permission page if Chrome needs to ask. Allowing access never starts broadcasting on its own. Temporary access can expire, so each attempt checks again. The lower data setting targets 320 × 180 at 12 fps and caps the camera sender at 180 kbps. Normal mode targets 640 × 360 at 20 fps with an 800 kbps cap. These limits apply to your camera only.
+
+Both connections allow 12 seconds to recover after a temporary disconnect. Each panel logs a short session ID, periodic round-trip estimates, playback drift and available call statistics. Settings lets you export or clear the local log after closing the panel.
 
 ## New messages use the existing control channel
 
@@ -21,3 +29,11 @@ The invitation format, playback messages, chat and separate call negotiation sta
 ## Discovery depends on Chrome access
 
 Duet requires website access at installation so it can reach players embedded from other sites. If Chrome restricts access, the panel directs the user to restore it before pairing. The content script looks for visible, finite videos at least 160 × 90 pixels in each frame. It favors larger, playing videos. A page can contain several frames, and ads or custom players can fool the selection. Discovery alone never opens a session or sends a frame.
+
+## Reproducing the connection tests
+
+Run `DUET_NETWORK=1 npm test` with Chrome for Testing and FFmpeg. The two profiles exchange messages under 700 ms and 1,400 ms of simulated latency. The test drops all packets until Chrome detects a disconnect, restores the network and checks playback.
+
+For a local invitation test, use a disposable copy of the extension. In that copy, set `joinOrigin` in `src/signaling.ts` to `http://localhost:8787` and add `"externally_connectable": { "matches": ["http://localhost/join/*"] }` to the extension manifest. Run `npm ci && npm test && npm run dev -- --local --ip 127.0.0.1 --port 8787` in `worker/`. From the project root, run `DUET_LINK_TEST=1 npm test` for clipboard pairing and `DUET_LINK_TEST=1 DUET_BRIDGE_TEST=1 npm test` for the native panel. The second test sends the landing page message to the unpacked extension ID. The public page uses the store ID.
+
+Keep localhost out of the packaged manifest. Enable public invitations only when the client origin and the manifest match the deployed HTTPS host.

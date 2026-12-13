@@ -11,17 +11,21 @@ class TabError extends Schema.TaggedError<TabError>()("TabError", {}) {}
 export class Videos extends Context.Service<
   Videos,
   {
-    readonly select: () => Effect.Effect<Selection>;
+    readonly select: (id?: number) => Effect.Effect<Selection>;
   }
 >()("Duet/Videos") {}
 const browser = Layer.effect(
   Videos,
   Effect.gen(function* () {
-    const query = Effect.fn("Videos.query")(function* () {
-      const [tab] = yield* Effect.tryPromise({
-        try: () => chrome.tabs.query({ active: true, currentWindow: true }),
-        catch: () => new TabError(),
-      });
+    const query = Effect.fn("Videos.query")(function* (id?: number) {
+      const [tab] =
+        id !== undefined
+          ? [{ id }]
+          : yield* Effect.tryPromise({
+              try: () =>
+                chrome.tabs.query({ active: true, currentWindow: true }),
+              catch: () => new TabError(),
+            });
       const tabId = tab?.id;
       if (tabId === undefined) return Selection.Unavailable();
       const frames = yield* Effect.tryPromise({
@@ -49,8 +53,8 @@ const browser = Layer.effect(
       }
       return winner ? Selection.Found({ target: winner }) : Selection.Missing();
     });
-    const select = Effect.fn("Videos.select")(() =>
-      query().pipe(
+    const select = Effect.fn("Videos.select")((id?: number) =>
+      query(id).pipe(
         Effect.catchTag("TabError", () =>
           Effect.succeed(Selection.Unavailable()),
         ),
@@ -59,6 +63,9 @@ const browser = Layer.effect(
     return Videos.of({ select });
   }),
 );
-export const selectVideo = Effect.gen(function* () {
-  return yield* (yield* Videos).select();
-}).pipe(Effect.provide(browser));
+export const videoInTab = (id?: number) =>
+  Effect.gen(function* () {
+    return yield* (yield* Videos).select(id);
+  }).pipe(Effect.provide(browser));
+
+export const selectVideo = videoInTab();
