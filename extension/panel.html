@@ -11,6 +11,17 @@
     <header>
       <strong><img src="mark.svg" alt="" />Duet</strong>
       <button id="settings" class="link" data-ru="Настройки">Settings</button>
+      <div id="watch" hidden>
+        <button id="play" class="primary" hidden></button>
+        <div id="presence">
+          <h2 id="status" aria-live="polite"></h2>
+          <span id="sync" role="status" data-ru="Откройте видео"
+            >Choose your video</span
+          >
+        </div>
+        <button id="dial" hidden></button>
+        <button id="leave" class="link"></button>
+      </div>
       <details id="more">
         <summary aria-label="More" data-ru="Ещё">•••</summary>
         <div>
@@ -83,15 +94,6 @@
     </main>
     <section id="room" hidden>
       <div id="bar">
-        <div class="row">
-          <h2 id="status" role="status"></h2>
-          <button class="link" id="leave" data-ru="Выйти">Leave</button>
-        </div>
-        <div class="row">
-          <span id="sync" role="status" data-ru="Откройте видео"
-            >Choose your video</span
-          ><button id="play" class="link" hidden></button>
-        </div>
         <button id="attach" data-ru="Смотреть эту вкладку">Use this tab</button>
         <div id="friendBar" hidden>
           <button id="addFriend" class="link" data-ru="+ Добавить в друзья">
@@ -125,8 +127,11 @@
         <section id="call" hidden>
           <div class="row">
             <h3 id="callState" aria-live="polite"></h3>
-            <button class="link" id="endCall" hidden></button
-            ><button id="dial" data-ru="Позвонить">Start call</button>
+            <div class="row" id="devices" hidden>
+              <button id="mic" aria-pressed="false"></button>
+              <button id="cam" aria-pressed="false"></button>
+            </div>
+            <button class="link" id="endCall" hidden></button>
           </div>
           <small id="callHint"></small
           ><button class="link" id="collapse" hidden></button>
@@ -140,10 +145,6 @@
             <button id="answer" class="primary" hidden data-ru="Ответить">
               Join call</button
             ><button id="decline" hidden data-ru="Отклонить">Decline</button>
-          </div>
-          <div class="row" id="devices" hidden>
-            <button id="mic" aria-pressed="false"></button
-            ><button id="cam" aria-pressed="false"></button>
           </div>
           <small role="alert" id="callError" hidden></small
           ><button

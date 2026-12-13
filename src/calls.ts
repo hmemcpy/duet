@@ -48,22 +48,24 @@ export function setupCalls(
   };
   function draw() {
     const state = call?.state || "idle";
-    $("call").hidden = !supported;
-    $("dial").hidden = state !== "idle";
+    $("call").hidden =
+      !supported || (state === "idle" && $("callError").hidden);
+    $("dial").hidden = !supported || state !== "idle";
     $("answer").hidden = $("decline").hidden = state !== "incoming";
     $("endCall").hidden = state === "idle" || state === "incoming";
     $("endCall").textContent =
       state === "outgoing" ? t("Cancel", "Отмена") : t("End call", "Завершить");
     $("devices").hidden = state !== "live";
     $("callState").textContent = {
-      idle: t("Voice & video", "Звук и видео"),
+      idle: "",
       incoming: t(`${peerName()} is calling`, `${peerName()} звонит`),
       outgoing: t(`Calling ${peerName()}…`, `Вызов: ${peerName()}…`),
       connecting: t("Connecting call…", "Соединение…"),
-      live: t("In call", "Разговор"),
+      live: "",
     }[state];
     const active = call && "pc" in call ? call : null;
     const flag = (on?: boolean) => (on ? t("on", "вкл.") : t("off", "выкл."));
+    $("callHint").hidden = state === "idle";
     $("callHint").textContent =
       call?.state === "live"
         ? `${peerName()}: ${t("mic", "микрофон")} ${flag(call.remote.audio)} · ${t("camera", "камера")} ${flag(call.remote.video)}`

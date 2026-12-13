@@ -1,4 +1,8 @@
 const paths = {
+  play: "M6 4l13 8-13 8z",
+  pause: "M8 5v14M16 5v14",
+  call: "M7 3H4a1 1 0 0 0-1 1c0 9 8 17 17 17a1 1 0 0 0 1-1v-4l-5-2-2 2a15 15 0 0 1-6-6l2-2-2-5z",
+  leave: "M10 4H4v16h6M9 12h12m-5-5 5 5-5 5",
   capture: "M3 8h4l2-3h6l2 3h4v12H3z M16 14a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
   send: "M3 4l18 8-18 8 3-8z M6 12h15",
   close: "M6 6l12 12M6 18L18 6",

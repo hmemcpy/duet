@@ -76,9 +76,10 @@ let myName: DisplayName | undefined, sharedName: DisplayName | undefined;
 const peerName = () =>
   friend?.name || sharedName || t("Your friend", "Собеседник");
 function showPresence() {
-  $("status").textContent =
+  const status = $("status");
+  status.title = status.textContent =
     sharedName || friend
-      ? t(`Watching with ${peerName()}`, `Смотрите вместе: ${peerName()}`)
+      ? peerName()
       : t("Watching together", "Смотрите вместе");
   calls?.draw();
 }
@@ -87,6 +88,19 @@ Effect.runPromise(
   Effect.gen(function* () {
     const prefs = yield* readSettings;
     localize(prefs.language);
+    const dial = field("dial", HTMLButtonElement);
+    const callLabel = t("Call", "Позвонить");
+    icon(dial, "call", callLabel);
+    dial.append(callLabel);
+    dial.title = t(
+      "Call · Mic and camera start off",
+      "Позвонить · Микрофон и камера выключены",
+    );
+    icon(
+      field("leave", HTMLButtonElement),
+      "leave",
+      t("Leave watch", "Выйти из просмотра"),
+    );
     icon(
       field("showTools", HTMLButtonElement),
       "toolbar",
@@ -215,7 +229,8 @@ async function saveFriend() {
       ),
     );
     if (connected) {
-      friendStatus(t(`Friends · ${friend.name}`, `Друзья · ${friend.name}`));
+      $("friendBar").hidden = true;
+      notify(t(`Friends · ${friend.name}`, `Друзья · ${friend.name}`));
       showPresence();
     }
   } catch {
@@ -290,6 +305,8 @@ function start(creator: boolean) {
     $("notice").hidden = true;
     connected = true;
     $("setup").hidden = true;
+    $("metrics").before($("settings"));
+    $("watch").hidden = false;
     $("room").hidden = false;
     window.clearTimeout(expiry);
     showPresence();
@@ -313,6 +330,7 @@ function start(creator: boolean) {
   peer.onconnectionstatechange = () => {
     if (peer.connectionState === "failed") lost();
     else if (connected && peer.connectionState === "disconnected") {
+      $("status").removeAttribute("title");
       $("status").textContent = t(
         "Connection interrupted…",
         "Связь прервалась…",
@@ -349,6 +367,7 @@ function lost(left = false) {
     connected = false;
     $("friendBar").hidden = true;
     apply(true);
+    $("status").removeAttribute("title");
     $("status").textContent = left
       ? t(`${peerName()} left`, `${peerName()} вышел(-ла)`)
       : t("Disconnected", "Связь потеряна");
@@ -356,7 +375,10 @@ function lost(left = false) {
       "Start again with a fresh invitation.",
       "Начните заново с новым приглашением.",
     );
-    $("leave").textContent = t("Home", "Домой");
+    const leave = $("leave");
+    leave.removeAttribute("aria-label");
+    leave.removeAttribute("title");
+    leave.textContent = t("Home", "Домой");
     $("play").hidden = true;
     $("attach").hidden = $("controls").hidden = $("composer").hidden = true;
     port?.disconnect();
@@ -807,9 +829,9 @@ chrome.runtime?.onConnect.addListener((p) => {
     }
     if (partnerReady && (m.type === "action" || m.type === "buffer"))
       send({ ...local, type: m.type });
-    $("play").textContent = m.paused
-      ? t("Play", "Смотреть")
-      : t("Pause", "Пауза");
+    const play = field("play", HTMLButtonElement);
+    const label = m.paused ? t("Play", "Смотреть") : t("Pause", "Пауза");
+    if (play.title !== label) icon(play, m.paused ? "play" : "pause", label);
     const sync = !partnerReady
       ? t(
           `Waiting for ${peerName()} to open the video`,
@@ -821,7 +843,7 @@ chrome.runtime?.onConnect.addListener((p) => {
           ? t("Buffering", "Загрузка")
           : m.paused
             ? t("Paused", "Пауза")
-            : t("Playing together", "Смотрите вместе");
+            : t("Playing", "Идёт видео");
     if ($("sync").textContent !== sync) $("sync").textContent = sync;
     $("metrics").textContent = [
       format(m.time),
