@@ -36,7 +36,7 @@ Cloudflare хранит зашифрованные приглашения до �
 
 Use two browser profiles with Duet installed. Keep site access set to “On all sites”. Enter a different display name in each profile and click Done. Skip device tests. Open the same ordinary HTML5 video in each profile and click Duet in both toolbars. Keep both panels open.
 
-To test a link, choose Invite someone, select Include this video, then Copy invite link. Paste the link in the second panel and choose Join and open video. The invitation page can open the panel for the published extension.
+To test a link, choose Invite someone, select Include this video, then Copy invite link. Open the link in the second profile and click Join. In the panel, choose Join and open video. Both store and unpacked installations support this flow.
 
 To test manual pairing, start over in both panels.
 

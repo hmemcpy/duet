@@ -10,6 +10,13 @@
     "48": "icons/48.png",
     "128": "icons/128.png"
   },
+  "content_scripts": [
+    {
+      "matches": ["https://getduet.link/join/*"],
+      "js": ["invitation.js"],
+      "run_at": "document_start"
+    }
+  ],
   "externally_connectable": {
     "matches": ["https://getduet.link/join/*"]
   },

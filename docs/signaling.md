@@ -54,7 +54,9 @@ A payload is a string of at most 65,536 UTF-8 bytes, the 64 KB cap. Sealed, it i
 
 ## Landing page
 
-`/join/<id>` is one static page in English and Russian, following Chrome's light or dark theme. It does nothing until the reader clicks **Join**. The click sends exactly one message:
+`/join/<id>` is one static page in English and Russian, following Chrome's light or dark theme. It does nothing until the reader clicks **Join**. For an unpacked build, the invitation content script handles a trusted click on **Join** before the page handler runs. It sends the current URL to its own extension without exposing the installation ID. Both handlers use the same sender and URL checks in the service worker.
+
+For the store build, the page sends the message to the published ID:
 
 ```js
 chrome.runtime.sendMessage("dkafpfehocnaafipnkcmemkfpkfjkghp", {
@@ -152,7 +154,7 @@ npx tsx -e '
 '
 ```
 
-To try a local relay through the client or the extension, set `joinOrigin` to `http://localhost:8787` and add `"http://localhost/join/*"` to `externally_connectable.matches`. Match patterns carry no port. Do not ship either change.
+To try a local relay through the client or the extension, set `joinOrigin` to `http://localhost:8787` and set both the invitation content script and `externally_connectable.matches` to use `"http://localhost/join/*"`. Match patterns carry no port. Do not ship either change.
 
 The tests run with `npm test` in `worker/`.
 

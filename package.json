@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "check": "tsc --noEmit",
-    "build": "npm run check && esbuild src/panel.ts src/player.ts src/worker.ts src/access.ts src/discover.ts --bundle --conditions=production --outdir=extension --target=chrome116 --legal-comments=eof --minify-whitespace",
+    "build": "npm run check && esbuild src/panel.ts src/player.ts src/worker.ts src/access.ts src/discover.ts src/invitation.ts --bundle --conditions=production --outdir=extension --target=chrome116 --legal-comments=eof --minify-whitespace",
     "test": "npm run build && tsx --test test/*.test.ts"
   },
   "dependencies": {

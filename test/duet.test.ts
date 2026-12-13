@@ -732,30 +732,15 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
       link.includes("/join/") && link.includes("#") && !link.includes("duet1:"),
     );
     if (process.env.DUET_BRIDGE_TEST === "1") {
-      // The published landing page targets the store ID. This isolated
-      // profile has a different unpacked ID, so address that ID directly.
       const landing = await a.panel.context().newPage();
       const extensionId = new URL(a.panel.url()).hostname;
       await a.panel.close();
       await landing.goto(link);
       await landing.click("#join");
-      await landing.waitForSelector("#copy");
-      await landing.click("#copy");
-      await landing.getByText("Copied. Paste the link into Duet.").waitFor();
-      assert.ok(
-        await landing.evaluate(
-          async () => (await navigator.clipboard.readText()) === location.href,
-        ),
-      );
-      const result = await landing.evaluate(
-        (id) =>
-          chrome.runtime.sendMessage(id, {
-            type: "duetJoin",
-            url: location.href,
-          }),
-        extensionId,
-      );
-      assert.equal(result, true);
+      await landing
+        .getByText("Review the invitation in the Duet side panel.")
+        .waitFor();
+      assert.equal(await landing.isVisible("#copy"), false);
       const { targetInfos } = await a.cdp.send("Target.getTargets", {
         filter: [{}],
       });
