@@ -112,7 +112,6 @@
   const video = promo.querySelector("video");
   document.querySelector("#watch").onclick = () => {
     promo.showModal();
-    if (timer) pause();
     video.play().catch(() => {
       /* Native controls remain available. */
     });
@@ -193,42 +192,4 @@
   promo.onclick = (event) => {
     if (event.target === promo) promo.close();
   };
-
-  const play = document.querySelector(".play-pill");
-  const screens = document.querySelector(".screens");
-  const controls = [...document.querySelectorAll(".ctrl-btn")];
-  const pictures = [...document.querySelectorAll(".still-img")];
-  let index = 0,
-    timer;
-  function updatePlayer() {
-    play.textContent = timer ? "Pause" : "Play";
-    if (screens.hidden) return;
-    for (const screen of screens.children) screen.src = pictures[index].src;
-  }
-  function advance(step) {
-    screens.hidden = false;
-    index = (index + step + pictures.length) % pictures.length;
-    updatePlayer();
-  }
-  function pause() {
-    clearInterval(timer);
-    timer = null;
-    updatePlayer();
-  }
-  play.onclick = () => {
-    if (timer) return pause();
-    screens.hidden = false;
-    timer = setInterval(() => advance(1), 2200);
-    updatePlayer();
-  };
-  controls[0].onclick = () => advance(-1);
-  controls[1].onclick = () => {
-    screens.hidden = true;
-    index = 0;
-    pause();
-  };
-  controls[2].onclick = () => advance(1);
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) pause();
-  });
 })();

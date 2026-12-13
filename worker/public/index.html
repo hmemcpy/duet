@@ -49,6 +49,14 @@
             <h1 class="hero-title">Watch Together</h1>
           </div>
 
+          <button type="button" id="watch" aria-haspopup="dialog">
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              <path fill="currentColor" d="M3 2a1 1 0 0 1 1.5-.86l12 7a1 1 0 0 1 0 1.72l-12 7A1 1 0 0 1 3 16Z"/>
+            </svg>
+            <span>Watch video</span>
+            <span>0:44</span>
+          </button>
+
           <button
             class="coming-soon-pill"
             id="coming-soon-pill"
@@ -71,11 +79,6 @@
             </span>
           </button>
 
-          <button type="button" id="watch" aria-haspopup="dialog">
-            <img src="/in-0.png" alt="" width="40" height="40" />
-            <span>Watch Duet</span>
-            <span>0:44</span>
-          </button>
           <dialog id="promo" aria-labelledby="promo-title">
             <header>
               <span id="promo-title"
@@ -208,71 +211,6 @@
           >
         </section>
 
-        <section
-          class="feature-card-wrap"
-          aria-label="Shared playback controls"
-        >
-          <div class="feature-card" data-reveal>
-            <div class="screens" hidden><img alt="" /><img alt="" /></div>
-            <button type="button" class="play-pill card-ctrl">Play</button>
-            <div class="controls-row">
-              <button
-                type="button"
-                class="ctrl-btn card-ctrl"
-                aria-label="Rewind"
-              >
-                <svg
-                  class="ctrl-icon--seek"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.75"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <polygon points="11 19 2 12 11 5 11 19"></polygon>
-                  <polygon points="22 19 13 12 22 5 22 19"></polygon>
-                </svg>
-              </button>
-              <button
-                type="button"
-                class="ctrl-btn card-ctrl"
-                aria-label="Stop"
-              >
-                <svg
-                  class="ctrl-icon--stop"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  stroke="none"
-                  aria-hidden="true"
-                >
-                  <rect x="6" y="6" width="12" height="12" rx="1.5"></rect>
-                </svg>
-              </button>
-              <button
-                type="button"
-                class="ctrl-btn card-ctrl"
-                aria-label="Forward"
-              >
-                <svg
-                  class="ctrl-icon--seek"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.75"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <polygon points="13 19 22 12 13 5 13 19"></polygon>
-                  <polygon points="2 19 11 12 2 5 2 19"></polygon>
-                </svg>
-              </button>
-            </div>
-          </div>
-        </section>
-
         <section class="invitation invitation--second" data-reveal>
           <span class="inv-line-wrap"
             ><span class="inv-line">You hit play.</span></span
@@ -283,68 +221,6 @@
           <span class="inv-line-wrap"
             ><span class="inv-line">Your video pauses too.</span></span
           >
-        </section>
-
-        <section
-          class="filmstrip-section"
-          data-reveal
-          aria-label="Movie stills"
-        >
-          <div class="filmstrip-row">
-            <div class="still-frame">
-              <img
-                src="/0.jpg"
-                alt="Warm close-up movie still of a dark-haired woman's face in amber light"
-                class="still-img"
-                width="230"
-                height="155"
-                data-img="2"
-              />
-            </div>
-            <div class="still-frame">
-              <img
-                src="/1.jpg"
-                alt="Dark blue-green movie still with a small distant figure and pale jagged forms at the bottom"
-                class="still-img"
-                width="230"
-                height="155"
-                data-img="2"
-              />
-            </div>
-            <div class="still-frame">
-              <img
-                src="/2.jpg"
-                alt="Cool blue-lit movie still of a face pressed close to the lens"
-                class="still-img"
-                width="230"
-                height="155"
-                data-img="2"
-              />
-            </div>
-            <div class="still-frame">
-              <img
-                src="/3.jpg"
-                alt="Movie still of a fair-haired woman in a pale knit sweater looking down in soft daylight"
-                class="still-img"
-                width="230"
-                height="155"
-                data-img="2"
-              />
-            </div>
-            <div class="still-frame">
-              <img
-                src="/4.jpg"
-                alt="High-angle movie still of a person in a tan coat walking through deep green hedges"
-                class="still-img"
-                width="230"
-                height="155"
-                data-img="2"
-              />
-            </div>
-          </div>
-          <p class="filmstrip-caption">
-            Rewind to share the frame you both missed.
-          </p>
         </section>
 
         <section class="invitation invitation--third" id="privacy" data-reveal>
