@@ -5,6 +5,38 @@
   const pill = document.getElementById("coming-soon-pill");
   const pillRect = document.getElementById("pill-border-rect");
 
+  async function desktopBrowser() {
+    const { userAgent, userAgentData, brave } = navigator;
+    if (userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/.test(userAgent))
+      return null;
+
+    const brands = userAgentData?.brands.map(({ brand }) => brand) ?? [];
+    if (brands.includes("Brave")) return "Brave";
+    try {
+      if (await brave?.isBrave?.()) return "Brave";
+    } catch {
+      // Privacy settings may limit browser identification.
+    }
+    if (brands.includes("Google Chrome")) return "Chrome";
+    if (brands.includes("Chromium") || /Chromium\/|Edg\/|OPR\//.test(userAgent))
+      return "Chromium";
+    return /Chrome\//.test(userAgent) ? "Chrome" : null;
+  }
+
+  desktopBrowser().then((browser) => {
+    const icon = document.getElementById("browser-icon");
+    const label = document.getElementById("browser-label");
+    if (!icon || !label) return;
+    if (browser) {
+      icon.src = "/" + browser.toLowerCase() + ".png";
+      icon.hidden = false;
+      label.textContent = "Coming soon to " + browser;
+    } else {
+      label.textContent = "Use Chrome or Brave on desktop";
+    }
+    document.fonts.ready.then(() => sizePillBorder(!reducedMotion));
+  });
+
   function sizePillBorder(animate) {
     if (!pill || !pillRect) return;
     const w = pill.offsetWidth;
@@ -37,7 +69,6 @@
 
   if (!reducedMotion) {
     document.documentElement.classList.add("js-motion");
-    sizePillBorder(true);
 
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
@@ -71,8 +102,6 @@
         el.classList.add("is-in");
       });
     }
-  } else {
-    sizePillBorder(false);
   }
 
   window.addEventListener("resize", function () {

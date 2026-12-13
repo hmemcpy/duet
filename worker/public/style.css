@@ -374,6 +374,9 @@ body {
 }
 
 .pill-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   position: relative;
   z-index: 1;
 }
