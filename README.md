@@ -80,6 +80,22 @@ See [design and protocol notes](docs/design.md) for the interaction rules and co
 
 After building, run `npx tsx --test test/discovery.ts` on a desktop. The test adds, removes and resizes videos, hides and restores the button, then restricts and restores site access in Chrome.
 
+## Release Duet
+
+Use [Release Duet](https://github.com/hmemcpy/duet/actions/workflows/release.yml) on `main`. Pushes and pull requests only run tests. For a new package, enter a higher version such as `1.2` or `1.2.1`.
+
+| Action | Result |
+| --- | --- |
+| `build-only` (default) | Download the tested ZIP from the run. No repository or store changes. |
+| `status` | Check the published and submitted revisions. No version needed. |
+| `stage-for-review` | Submit for review and hold the approved update for a separate release. |
+| `publish-on-approval` | Submit for review and let Google publish when approved. |
+| `publish-approved` | Publish the specified staged version without rebuilding or uploading it. |
+
+Both submission modes record the version on `main`, tag it and attach the tested ZIP to a GitHub Release after the store accepts the submission. A GitHub Release does not mean Google has approved the update. If submission stops midway, check `status` and the dashboard before retrying. The workflow never cancels a submission.
+
+Store actions use [Google Workload Identity Federation](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) and a [publisher service account](https://developer.chrome.com/docs/webstore/service-accounts). Set the repository variables `CWS_PROVIDER` (full provider resource name), `CWS_SERVICE_ACCOUNT` (email) and `CWS_PUBLISHER_ID`. Limit the Google trust rule to this repository, the release workflow on `main` and manual dispatches. Do not store a Google private key.
+
 ## Device access
 
 If Chrome blocks capture, choose **Set up device access** in the call or right-click Duet and choose **Options**. Test each device separately and allow access when prompted. Tests stop capture immediately and never share media. Return to your call and click Mic or Camera to start sharing.
