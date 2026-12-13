@@ -2,6 +2,18 @@
   const reducedMotion =
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const lake = document.getElementById("lake-motion");
+  const toggle = document.getElementById("lake-toggle");
+  const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function setMotion(playing) {
+    lake.media = playing ? "all" : "not all";
+    toggle.textContent = playing ? "Pause animation" : "Play animation";
+  }
+  setMotion(!preference.matches);
+  toggle.hidden = false;
+  toggle.addEventListener("click", () => setMotion(lake.media !== "all"));
+  preference.addEventListener("change", () => setMotion(!preference.matches));
+
   const pill = document.getElementById("coming-soon-pill");
   const pillRect = document.getElementById("pill-border-rect");
 
