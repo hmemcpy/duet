@@ -719,6 +719,60 @@ body {
 }
 .movie {
   background: #101010;
+  position: relative;
+  container-type: inline-size;
+}
+/* Magnified crop of the player’s top-right corner and Duet hover toolbar. */
+.movie-zoom {
+  position: absolute;
+  top: 2cqw;
+  right: 2cqw;
+  padding: 1.55cqw;
+  border: 1px solid #9eead8ad;
+  border-radius: 4cqw;
+  background:
+    linear-gradient(#08151d50, #08151d50),
+    url(/movie.webp) 86% 14% / 330% auto;
+  box-shadow: 0 1cqw 4cqw #0009;
+  pointer-events: none;
+}
+.watch-toolbar {
+  display: flex;
+  align-items: center;
+  padding: 0.78cqw;
+  font: 600 max(11px, 3.45cqw) system-ui;
+  white-space: nowrap;
+  color: #bcd0d0;
+  background: #142427f5;
+  border: 1px solid #ffffff38;
+  border-radius: 2.9cqw;
+}
+.watch-toolbar > span {
+  display: grid;
+  place-items: center;
+  min-width: 8.5cqw;
+  height: 8.5cqw;
+}
+.watch-toolbar > span:first-child {
+  display: flex;
+  gap: 1.5cqw;
+  padding: 0 2.1cqw;
+  border-radius: 1.85cqw;
+  background: #345353;
+  color: #85e4c7;
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+}
+.movie-zoom svg {
+  position: absolute;
+  width: 5.8cqw;
+  top: 65%;
+  right: 32%;
+  fill: white;
+  stroke: #08151d;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 2px #0008);
 }
 .movie figcaption {
   padding: 9px 14px 12px;
