@@ -72,9 +72,19 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     });
     const welcome = await installed;
     await welcome.waitForURL("**/access.html");
-    await welcome.getByLabel("What should we call you?").fill(name);
+    const profileName = welcome.getByLabel("What should we call you?");
+    await profileName.fill("   ");
+    await profileName.press("Enter");
+    await welcome.getByText("Enter a name up to 32 characters.").waitFor();
+    await screenshot(welcome, "invalid-" + name);
+    await profileName.fill(` ${name} `);
+    await welcome.getByRole("button", { name: "Save name" }).click();
+    await welcome.getByText(/Saved on this device/).waitFor();
+    assert.equal(await profileName.inputValue(), name);
     await screenshot(welcome, "setup-" + name);
+    const closed = welcome.waitForEvent("close");
     await welcome.getByRole("button", { name: "Done" }).click();
+    await closed;
     await page.bringToFront();
     const [target] = (
       await cdp.send("Target.getTargets", { filter: [{ type: "tab" }] })

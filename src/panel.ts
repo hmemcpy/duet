@@ -1,6 +1,8 @@
 import { localCode, readCode, qrImage, scan } from "./pair";
 import { localize, t } from "./language";
-import { selectVideo, Selection } from "./selection";
+import { selectVideo } from "./selection";
+import { BrowserHost } from "effect/ui/html";
+import { contacts, Home, HomeMessage } from "./home";
 import { readSettings } from "./preferences";
 import { typing } from "./presence";
 import { Effect, Exit, Option, Schedule, Schema, Scope } from "effect";
@@ -20,7 +22,6 @@ import { setupCalls } from "./calls";
 import { downloadLog, observe, record } from "./diagnostics";
 import {
   contribution,
-  forget,
   friends,
   openInvite,
   remember,
@@ -36,8 +37,7 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") more.open = false;
 });
-$("settings").onclick = $("configure").onclick = () =>
-  chrome.runtime.openOptionsPage();
+$("settings").onclick = () => chrome.runtime.openOptionsPage();
 $("exportLog").onclick = () => {
   more.open = false;
   if (rtt !== undefined) record("latency ms", rtt);
@@ -81,75 +81,81 @@ function showPresence() {
       : t("Watching together", "Смотрите вместе");
   calls?.draw();
 }
-function profile(name: DisplayName | undefined) {
-  myName = name;
-  $("identity").textContent = t(`Hi, ${myName}`, `Привет, ${myName}`);
-  if (connected && myName) send({ type: "profile", name: myName });
-  if ($("pair").hidden && !connected) {
-    $("welcome").hidden = !!myName;
-    $("intro").hidden = !myName;
-  }
-}
-Effect.runPromise(readSettings)
-  .then((prefs) => {
+const watch = Effect.runSync(Scope.make());
+Effect.runPromise(
+  Effect.gen(function* () {
+    const prefs = yield* readSettings;
     localize(prefs.language);
-    profile(prefs.name);
-    listFriends();
+    myName = prefs.name;
+    const root = yield* BrowserHost.mountEffect(
+      Home,
+      { name: myName, people: contacts() },
+      $("home"),
+      {
+        onEmit(event) {
+          if (!$("pair").hidden) return;
+          switch (event._tag) {
+            case "Configure":
+              void chrome.runtime.openOptionsPage();
+              return;
+            case "Join":
+              return start(false);
+            case "Invite":
+              if (event.id !== null) {
+                friend = friends().find((f) => f.id === event.id);
+                if (!friend) return refreshFriends();
+              }
+              return start(true);
+          }
+        },
+      },
+    );
+    function refreshFriends() {
+      root.send(HomeMessage.UpdatedContacts({ people: contacts() }));
+    }
+    function checkVideo() {
+      if (!connected && $("pair").hidden) root.send(HomeMessage.Focused());
+    }
+    function settingsChanged(
+      changes: Record<string, chrome.storage.StorageChange>,
+      area: string,
+    ) {
+      if (area !== "local") return;
+      if (changes.language && !connected && $("pair").hidden) location.reload();
+      if (!changes.name) return;
+      const parsed = Schema.decodeUnknownOption(
+        Schema.UndefinedOr(DisplayName),
+      )(changes.name.newValue);
+      if (Option.isNone(parsed)) return;
+      myName = parsed.value;
+      if (connected && myName) send({ type: "profile", name: myName });
+      else if ($("pair").hidden)
+        root.send(HomeMessage.ChangedName({ name: myName }));
+    }
+    chrome.tabs.onActivated.addListener(checkVideo);
+    window.addEventListener("focus", checkVideo);
+    window.addEventListener("storage", refreshFriends);
+    chrome.storage.onChanged.addListener(settingsChanged);
+    yield* Effect.addFinalizer(() =>
+      Effect.sync(() => {
+        chrome.tabs.onActivated.removeListener(checkVideo);
+        window.removeEventListener("focus", checkVideo);
+        window.removeEventListener("storage", refreshFriends);
+        chrome.storage.onChanged.removeListener(settingsChanged);
+      }),
+    );
     document.body.hidden = false;
-    void home();
-  })
-  .catch(() => {
-    document.body.hidden = false;
-    notify(t("Unable to read settings.", "Не удалось прочитать настройки."));
-  });
-chrome.storage.onChanged.addListener((changes) => {
-  if (changes.name)
-    void Effect.runPromise(readSettings).then((prefs) => profile(prefs.name));
-  if (changes.language && !connected && $("pair").hidden) location.reload();
+    checkVideo();
+  }).pipe(Scope.provide(watch)),
+).catch(() => {
+  document.body.hidden = false;
+  notify(t("Unable to read settings.", "Не удалось прочитать настройки."));
 });
 let originalOffer = "";
 const nameInput = field("friendName", HTMLInputElement);
 let mine:
     { readonly name: DisplayName; readonly contribution: string } | undefined,
   theirs = "";
-function listFriends() {
-  const people = $("people");
-  people.replaceChildren();
-  const saved = friends();
-  $("returnCode").hidden = $("friends").hidden = !saved.length;
-  for (const entry of saved) {
-    const row = document.createElement("div");
-    row.className = "row";
-    const name = document.createElement("span");
-    name.textContent = entry.name;
-    const invite = document.createElement("button");
-    invite.className = "link";
-    invite.textContent = t("Invite", "Пригласить");
-    invite.onclick = () => {
-      friend = entry;
-      start(true);
-    };
-    const remove = document.createElement("button");
-    remove.className = "link";
-    remove.textContent = t("Forget", "Забыть");
-    remove.onclick = () => {
-      if (
-        confirm(
-          t(
-            `Forget ${entry.name}? You’ll need a full exchange to add them again.`,
-            `Забыть ${entry.name}? В следующий раз потребуется новое приглашение.`,
-          ),
-        )
-      ) {
-        forget(entry.id);
-        listFriends();
-      }
-    };
-    row.append(name, invite, remove);
-    people.append(row);
-  }
-}
-window.addEventListener("storage", listFriends);
 function friendStatus(text: string) {
   $("friendBar").hidden = false;
   $("friendForm").hidden = $("addFriend").hidden = true;
@@ -215,7 +221,7 @@ let interruption: number, expiry: number;
 function start(creator: boolean) {
   record(creator ? "host started" : "guest started");
   host = creator;
-  $("intro").hidden = true;
+  $("home").hidden = true;
   $("pair").hidden = false;
   peer = new RTCPeerConnection({
     iceServers: [
@@ -406,8 +412,6 @@ async function offer() {
       ),
     );
 }
-$("create").onclick = () => start(true);
-$("join").onclick = () => start(false);
 $("back").onclick = $("leave").onclick = () => {
   if (connected) send({ type: "leave" });
   peer?.close();
@@ -462,7 +466,7 @@ document.onpaste = (e) => {
   const file = e.clipboardData?.files[0];
   const text = e.clipboardData?.getData("text/plain").trim();
   if (
-    !$("intro").hidden &&
+    !$("home").hidden &&
     (file || text?.startsWith("duet1:offer:") || text?.startsWith("df1:"))
   )
     start(false);
@@ -561,7 +565,6 @@ let port: chrome.runtime.Port | null = null,
 const send = (m: Control) => {
   if (control.readyState === "open") control.send(JSON.stringify(m));
 };
-const watch = Effect.runSync(Scope.make());
 const presence = Effect.runSync(
   typing(send, peerName).pipe(Scope.provide(watch)),
 );
@@ -646,25 +649,6 @@ function receive(m: Control) {
     apply(m.paused, jump ? target : null, 1 + adjust);
   }
 }
-async function home() {
-  if (connected || !$("pair").hidden) return;
-  const selection = await Effect.runPromise(selectVideo);
-  const found = Selection.$is("Found")(selection);
-  $("title").textContent = found
-    ? t("Watch this together", "Смотрите вместе")
-    : t("Open a video", "Откройте видео");
-  $("context").textContent = found
-    ? t(
-        "Open the same video on both screens. Either of you can pause or skip ahead.",
-        "Откройте одно и то же видео. Любой из вас может поставить на паузу или перемотать.",
-      )
-    : t(
-        "Click Duet on a video tab. You can invite a friend now, too.",
-        "Нажмите Duet на вкладке с видео. Пригласить друга можно уже сейчас.",
-      );
-}
-chrome.tabs.onActivated.addListener(home);
-window.addEventListener("focus", home);
 let attaching = false;
 async function attach() {
   if (port || !connected || attaching) return;

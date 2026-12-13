@@ -16,27 +16,7 @@
       </select>
     </header>
     <main>
-      <form id="profile">
-        <h1>
-          <label for="name" data-ru="Как вас зовут?"
-            >What should we call you?</label
-          >
-        </h1>
-        <p data-ru="Это имя увидит только собеседник. Аккаунт не нужен.">
-          Only the person you watch with sees this name. No account needed.
-        </p>
-        <div class="row">
-          <input
-            id="name"
-            required
-            maxlength="32"
-            placeholder="Your name"
-            data-ru="Ваше имя"
-            autocomplete="nickname"
-          /><button class="primary" data-ru="Сохранить">Save name</button>
-        </div>
-        <small id="saved" role="status"></small>
-      </form>
+      <div id="profile-root"></div>
       <h2 data-ru="Разрешения · по желанию">Optional access</h2>
       <section>
         <div class="row">
@@ -109,7 +89,16 @@
         Tests stop immediately. Nothing is shared until you switch on a device
         during a call.
       </p>
-      <button id="done" class="primary" data-ru="Готово">Done</button>
+      <button
+        id="done"
+        form="profile"
+        name="action"
+        value="done"
+        class="primary"
+        data-ru="Готово"
+      >
+        Done
+      </button>
     </main>
   </body>
 </html>

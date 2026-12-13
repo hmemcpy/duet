@@ -67,6 +67,7 @@ instead of sharing a black frame.
 
 ## How it's built
 
+- `src/home.ts` and `src/profile.ts` use Effect UI for the welcome screen, invitations, saved friends and display name form.
 - `src/protocol.ts` uses Effect Schema to parse unknown messages and derive their TypeScript types.
 - `src/pair.ts` handles QR codes and limits pairing to data channels. `src/calls.ts` negotiates a separate WebRTC connection after acceptance.
 - `src/panel.ts`, `src/player.ts`, `src/access.ts` and `src/worker.ts` build into the scripts Chrome loads from `extension/`.

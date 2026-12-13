@@ -1,17 +1,22 @@
-import { Effect, Result, Schema } from "effect";
+import { Effect, Layer, Result, Schema } from "effect";
+import { BrowserHost } from "effect/ui/html";
 import { acquire } from "./device";
 import { element as $, field } from "./dom";
-import { DisplayName } from "./protocol";
+import { Profile } from "./profile";
 import { Language, readSettings, saveSettings } from "./preferences";
 import { localize, t } from "./language";
 
 async function setup() {
   const prefs = await Effect.runPromise(readSettings);
   localize(prefs.language);
-  const name = field("name", HTMLInputElement),
-    language = field("language", HTMLSelectElement),
+  const language = field("language", HTMLSelectElement),
     floating = field("floating", HTMLInputElement);
-  name.value = prefs.name ?? "";
+  const initialName = sessionStorage.getItem("draftName") ?? prefs.name ?? "";
+  sessionStorage.removeItem("draftName");
+  BrowserHost.mount(Profile, { initialName }, $("profile-root")).pipe(
+    Layer.launch,
+    Effect.runFork,
+  );
   language.value = prefs.language ?? "";
   language.onchange = async () => {
     await Effect.runPromise(
@@ -19,48 +24,8 @@ async function setup() {
         Effect.flatMap((language) => saveSettings({ language })),
       ),
     );
-    sessionStorage.setItem("draftName", name.value);
+    sessionStorage.setItem("draftName", field("name", HTMLInputElement).value);
     location.reload();
-  };
-  name.value = sessionStorage.getItem("draftName") ?? name.value;
-  sessionStorage.removeItem("draftName");
-  name.oninput = () => {
-    name.setCustomValidity("");
-    $("saved").textContent = "";
-  };
-  async function save() {
-    const result = await Effect.runPromise(
-      Schema.decodeUnknownEffect(DisplayName)(name.value.trim()).pipe(
-        Effect.flatMap((name) => saveSettings({ name })),
-        Effect.result,
-      ),
-    );
-    if (Result.isFailure(result)) {
-      if (result.failure._tag === "StorageError") {
-        $("saved").textContent = t(
-          "Could not save. Try again.",
-          "Не удалось сохранить. Повторите.",
-        );
-        return false;
-      }
-      name.setCustomValidity(
-        t("Enter a name up to 32 characters.", "Введите имя до 32 символов."),
-      );
-      name.reportValidity();
-      return false;
-    }
-    $("saved").textContent = t(
-      "Saved on this device. Open a video and click Duet in Chrome.",
-      "Сохранено на этом устройстве. Откройте видео и нажмите Duet в Chrome.",
-    );
-    return true;
-  }
-  $("profile").onsubmit = (e) => {
-    e.preventDefault();
-    void save();
-  };
-  $("done").onclick = async () => {
-    if (await save()) window.close();
   };
   floating.checked = prefs.floating !== false;
   floating.onchange = () =>
@@ -151,7 +116,7 @@ async function setup() {
 }
 void setup().catch(() => {
   document.body.hidden = false;
-  $("saved").textContent = t(
+  $("profile-root").textContent = t(
     "Cannot read preferences. Check extension storage.",
     "Не удалось прочитать настройки.",
   );

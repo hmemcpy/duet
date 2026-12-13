@@ -158,18 +158,25 @@ main {
   padding: 20px;
   overflow: auto;
 }
-#setup:has(#pair[hidden])::before,
+#setup:has(:where(#pair[hidden]))::before,
 #profile::before {
   content: "";
   display: block;
-  background: url("night.svg") center 62% / cover no-repeat;
+  background: center 62% / cover no-repeat;
   aspect-ratio: 9 / 5;
   border-radius: 12px;
   margin-bottom: 16px;
 }
-#setup:has(#pair[hidden])::before {
+#setup::before {
+  background-image: url("night.svg");
   max-height: min(26dvh, 220px);
   width: 100%;
+}
+#setup:has(#welcome)::before {
+  background-image: url("hello.svg");
+}
+#profile::before {
+  background-image: url("portrait.svg");
 }
 @media (min-width: 480px) {
   #profile::before {
