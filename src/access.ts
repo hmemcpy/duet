@@ -3,6 +3,7 @@ import { BrowserHost } from "effect/ui/html";
 import { acquire } from "./device";
 import { element as $, field } from "./dom";
 import { Profile } from "./profile";
+import { Site } from "./popup";
 import {
   Language,
   openSiteSettings,
@@ -36,15 +37,71 @@ async function setup() {
   floating.checked = prefs.floating !== false;
   floating.onchange = () =>
     Effect.runPromise(saveSettings({ floating: floating.checked }));
-  async function hiddenSites() {
-    const keys = Object.keys(await chrome.storage.local.get()).filter((k) =>
-      k.startsWith("hide:"),
-    );
-    $("restore").hidden = !keys.length;
-    $("restore").onclick = () => chrome.storage.local.remove(keys);
+  const site = field("site", HTMLSelectElement),
+    popup = field("popup", HTMLSelectElement);
+  const choices = Schema.Literals(["auto", "always", "never"]);
+  async function siteChoices() {
+    const saved = new Map<string, boolean>();
+    for (const [key, raw] of Object.entries(await chrome.storage.local.get())) {
+      if (!key.startsWith("hide:")) continue;
+      const value = Schema.decodeUnknownOption(Schema.Boolean)(raw);
+      if (value._tag === "Some") saved.set(key.slice(5), value.value);
+    }
+    const hidden = [...saved]
+      .filter(([, hide]) => hide)
+      .map(([site]) => "hide:" + site);
+    $("restore").hidden = !hidden.length;
+    $("restore").onclick = () => chrome.storage.local.remove(hidden);
+    if (!field("exceptions", HTMLDetailsElement).open) return;
+    const tabs = await chrome.tabs.query({
+      currentWindow: true,
+      url: ["https://*/*", "http://*/*"],
+    });
+    const origins = new Set<string>();
+    for (const tab of tabs) if (tab.url) origins.add(new URL(tab.url).origin);
+    for (const origin of saved.keys()) origins.add(origin);
+    const previous = site.value;
+    site.replaceChildren();
+    for (const value of origins) {
+      const origin = Schema.decodeUnknownOption(Site)(value);
+      if (origin._tag === "Some")
+        site.add(new Option(origin.value, origin.value));
+    }
+    if (!site.length)
+      site.add(new Option(t("Open a website first", "Откройте сайт"), ""));
+    else if (origins.has(previous)) site.value = previous;
+    function selectSite() {
+      const hidden = saved.get(site.value);
+      popup.value =
+        hidden === true ? "never" : hidden === false ? "always" : "auto";
+      popup.disabled = !site.value || !floating.checked;
+    }
+    site.onchange = selectSite;
+    selectSite();
   }
-  chrome.storage.onChanged.addListener(hiddenSites);
-  void hiddenSites();
+  popup.onchange = () =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const origin = yield* Schema.decodeUnknownEffect(Site)(site.value);
+        const choice = yield* Schema.decodeUnknownEffect(choices)(popup.value);
+        const key = "hide:" + origin;
+        yield* Effect.tryPromise(() =>
+          choice === "auto"
+            ? chrome.storage.local.remove(key)
+            : chrome.storage.local.set({ [key]: choice === "never" }),
+        );
+      }),
+    );
+  $("exceptions").ontoggle = siteChoices;
+  chrome.storage.onChanged.addListener((changes) => {
+    if (
+      Object.keys(changes).some(
+        (k) => k.startsWith("hide:") || k === "floating",
+      )
+    )
+      void siteChoices();
+  });
+  void siteChoices();
   $("sites").onclick = openSiteSettings;
   async function sites() {
     const allowed = await Effect.runPromise(websiteAccess);

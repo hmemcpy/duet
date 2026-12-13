@@ -7,6 +7,8 @@ import {
 } from "./protocol";
 import { chatImage, context2d } from "./dom";
 import { findVideo } from "./video";
+import { icon } from "./icons";
+import { inVideo, overlay } from "./overlay";
 function attachPlayer(video: HTMLVideoElement) {
   const port = chrome.runtime.connect({ name: "player" });
   const post = (event: PlayerEvent) => port.postMessage(event);
@@ -80,6 +82,53 @@ function attachPlayer(video: HTMLVideoElement) {
       },
       { signal: abort.signal },
     );
+  const bar = overlay();
+  const capture = document.createElement("button"),
+    send = document.createElement("button"),
+    close = document.createElement("button");
+  bar.root.append(capture, send, close);
+  let closed = true;
+  window.duetPlayer = true;
+  window.duetDiscovery?.();
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      if (closed || !e.isTrusted || e.target === bar.host) return;
+      if (inVideo(video, e)) bar.show(video);
+      else bar.hide();
+    },
+    { capture: true, signal: abort.signal },
+  );
+  for (const event of [
+    "scroll",
+    "resize",
+    "visibilitychange",
+    "fullscreenchange",
+  ])
+    window.addEventListener(event, bar.hide, {
+      capture: true,
+      signal: abort.signal,
+    });
+  close.onclick = () => {
+    closed = true;
+    bar.hide();
+  };
+  capture.onclick = (e) => {
+    if (!e.isTrusted) return;
+    const frame = snapshot();
+    if (frame) {
+      const [first, ...rest] = frames;
+      post({
+        type: "frames",
+        frames: first ? [first, ...rest, frame] : [frame],
+      });
+    }
+  };
+  send.onclick = (e) => {
+    if (!e.isTrusted) return;
+    const frame = snapshot("quickCapture");
+    if (frame) post({ type: "quickFrame", frame });
+  };
   port.onMessage.addListener((raw: unknown) => {
     const parsed = parseCommand(raw);
     if (Option.isNone(parsed)) return;
@@ -89,17 +138,26 @@ function attachPlayer(video: HTMLVideoElement) {
       frames = [];
       lastSample = -Infinity;
     }
-    if (m.type === "capture" || m.type === "quickCapture") {
-      const frame = snapshot(m.type);
-      if (!frame) return;
-      if (m.type === "quickCapture") post({ type: "quickFrame", frame });
-      else {
-        const [first, ...rest] = frames;
-        post({
-          type: "frames",
-          frames: first ? [first, ...rest, frame] : [frame],
-        });
-      }
+    if (m.type === "toolbar") {
+      icon(
+        capture,
+        "capture",
+        m.russian ? "Снять кадр для просмотра" : "Capture for preview",
+      );
+      icon(
+        send,
+        "send",
+        m.russian ? "Снять и сразу отправить кадр" : "Capture and send now",
+      );
+      icon(
+        close,
+        "close",
+        m.russian
+          ? "Скрыть до открытия из чата"
+          : "Hide until reopened from chat",
+      );
+      closed = false;
+      if (m.reveal) bar.show(video);
     }
     if (m.type === "apply") {
       if (m.time != null && Math.abs(video.currentTime - m.time) > 0.04) {
@@ -130,6 +188,8 @@ function attachPlayer(video: HTMLVideoElement) {
   );
   port.onDisconnect.addListener(() => {
     abort.abort();
+    bar.hide();
+    window.duetPlayer = false;
     video.playbackRate = initialRate;
     frames = [];
   });

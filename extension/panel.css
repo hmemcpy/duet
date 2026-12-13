@@ -48,8 +48,7 @@ body {
 }
 header,
 .row,
-strong,
-#controls {
+strong {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -210,16 +209,14 @@ h3 {
 small,
 p,
 aside,
-#sync,
-#film {
+#sync {
   color: var(--muted);
 }
 p {
   margin-bottom: 20px;
 }
 small,
-aside,
-#film {
+aside {
   display: block;
   font-size: 12px;
 }
@@ -312,8 +309,7 @@ textarea {
   width: auto;
 }
 #callError,
-#endCall,
-.tools button:last-child {
+#endCall {
   color: var(--danger);
 }
 #stage {
@@ -392,15 +388,44 @@ article.group {
   top: 5px;
   right: 5px;
   max-width: calc(100% - 10px);
-  background: var(--surface);
-  border-radius: 6px;
+  background: #142427f5;
+  color: #f4fafa;
+  padding: 3px;
+  box-shadow: 0 2px 12px #0004;
+  border-radius: 10px;
   visibility: hidden;
   flex-wrap: wrap;
 }
-.tools button {
-  width: auto;
-  font-size: 12px;
-  padding: 5px;
+.tools button:last-child {
+  color: #ffb6ac;
+}
+.tools button,
+#chatTools button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+}
+.tools button,
+#chatTools button:not([aria-pressed="true"]) {
+  background: transparent;
+}
+.tools button:hover,
+#chatTools button:hover:not([aria-pressed="true"]),
+#chatTools button[aria-expanded="true"] {
+  background: #75cbb733;
+}
+.tools button:hover {
+  color: #85e4c7;
+}
+.tools button:last-child:hover {
+  background: #ed806535;
+  color: #ffd7cd;
+}
+#chatTools button:not([aria-pressed="true"]) {
+  color: var(--accent);
 }
 .shot:hover .tools,
 .shot:focus-within .tools {
@@ -427,14 +452,28 @@ article.group {
 #composer .row {
   gap: 6px;
 }
+#chatTools,
 #controls {
-  gap: 12px;
+  display: flex;
+  gap: 2px;
 }
-#film {
+#chatTools {
+  margin: 2px 0 5px;
+}
+#saveFrame {
+  margin-left: auto;
+}
+#preview[hidden] + #chatTools :is(#saveFrame, #discard) {
+  display: none;
+}
+#exceptions {
   margin-top: 6px;
 }
-#composer:has(#controls[hidden]) #film {
-  display: none;
+#exceptions select {
+  max-width: 100%;
+}
+#exceptions #site {
+  flex: 1 1 160px;
 }
 #reactions button {
   font-size: 16px;

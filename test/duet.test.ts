@@ -101,7 +101,9 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     assert.equal(await profileName.inputValue(), name);
     await screenshot(welcome, "setup-" + name);
     const closed = welcome.waitForEvent("close");
-    await welcome.getByRole("button", { name: "Done" }).click();
+    await welcome
+      .getByRole("button", { name: "Done" })
+      .click({ noWaitAfter: true });
     await closed;
     await page.bringToFront();
     const [target] = (
@@ -139,8 +141,8 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
       });
   };
   const [a, b] = await Promise.all([
-    viewer("Asia/Jerusalem", "Alex", 400, "/embed"),
-    viewer("Europe/Moscow", "Samira", 320, "/"),
+    viewer("Asia/Jerusalem", "Alex", 400, "/"),
+    viewer("Europe/Moscow", "Samira", 320, "/embed"),
   ]);
   await a.panel.getByText("Watch this together").waitFor();
   await screenshot(a.panel, "home");
@@ -216,7 +218,8 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   }
   await a.panel.getByText("Friends · Sam").waitFor();
   await b.panel.getByText("Friends · Alex").waitFor();
-  await a.panel.check("#history");
+  await a.panel.click("#history");
+  assert.equal(await a.panel.getAttribute("#history", "aria-pressed"), "true");
   await a.player.evaluate(() => document.querySelector("video")?.play());
   await b.player.waitForFunction(
     () => (document.querySelector("video")?.currentTime ?? 0) > 1.4,
@@ -253,7 +256,23 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await b.panel.press("#message", "Enter");
   await a.panel.getByText("Did you see that?").waitFor();
   await a.panel.getByText("Sam is typing…").waitFor({ state: "hidden" });
-  await a.panel.click("#capture");
+  const bar = a.player.locator("html > div");
+  await a.page.bringToFront();
+  await a.player.locator("video").hover();
+  await bar.waitFor();
+  const box = await bar.boundingBox();
+  assert.ok(box);
+  await a.page.mouse.click(box.x + box.width - 18, box.y + 18);
+  await bar.waitFor({ state: "detached" });
+  await a.player.locator("video").hover();
+  assert.equal(await bar.count(), 0);
+  await a.panel.getByRole("button", { name: "Show video toolbar" }).click();
+  await bar.waitFor();
+  if (process.env.CAPTURES)
+    await a.player
+      .locator("video")
+      .screenshot({ path: resolve(process.env.CAPTURES, "video-tools.png") });
+  await a.page.mouse.click(box.x + 18, box.y + 18);
   await a.panel.waitForSelector("#scrub");
   await a.panel.locator("#scrub").press("Home");
   await a.panel.waitForFunction(() =>
@@ -291,7 +310,10 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   assert.ok(await a.panel.isVisible("#preview"));
   assert.equal(await b.panel.locator("article img").count(), 0);
   await a.panel.fill("#message", "Right here!");
-  await a.panel.click("#quickSend");
+  await a.page.bringToFront();
+  await a.player.locator("video").hover();
+  await bar.waitFor();
+  await a.page.mouse.click(box.x + box.width / 2, box.y + 18);
   const instant = b.panel.locator("article:not(.mine)").first();
   await instant.locator("img").waitFor();
   assert.equal(
@@ -323,18 +345,20 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     await panel.hover("article:last-child img");
     await downloadImage(
       panel,
-      'article:last-child button:text("Save")',
+      'article:last-child button[title="Save image"]',
       shared,
     );
   }
   await b.panel.click("article:last-child img", { button: "right" });
   await b.panel.mouse.move(1, 1);
   await screenshot(b.panel, "toolbar");
-  await b.panel.click('article:last-child button:text("Draw")');
+  await b.panel.click('article:last-child button[title="Draw"]');
   await b.panel.waitForSelector("#preview");
   await b.panel.click("#discard");
   await b.panel.hover("article:last-child img");
-  await b.panel.click('article:last-child button:text("Delete")');
+  await b.panel.click(
+    'article:last-child button[title="Delete screenshot for me only"]',
+  );
   assert.equal(await b.panel.locator("article img").count(), 1);
   assert.equal(await a.panel.locator("article img").count(), 2);
   await b.panel.click("article:last-child small button[title]");

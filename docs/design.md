@@ -2,7 +2,9 @@
 
 The panel names the person first and gives each step one main action. A quiet background follows Chrome's light or dark theme. Teal marks actions, and text describes the state so color is never the only cue. The player stays on the page. Chat can scroll without moving playback controls or the composer. Timing and logs live under **•••**.
 
-Duet asks for a name before the first invitation. All access choices are separate. A device test stops its tracks immediately. Joining a call starts with both devices off. **Preview** keeps a frame local until you send it. **Capture & send** sends a frame immediately, without attaching the draft.
+Duet asks for a name before the first invitation. All access choices are separate. A device test stops its tracks immediately. Joining a call starts with both devices off.
+
+While watching together, move over the video to see the toolbar. The camera opens a private preview in chat. The paper plane sends the current frame immediately and leaves your draft alone. Close the toolbar with × and bring it back with **Show video toolbar** in chat. Hover over a shared image to draw, save or delete your copy.
 
 ## The invitation still needs a reply
 

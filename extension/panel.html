@@ -186,42 +186,21 @@
             aria-label="Recent frames"
             data-ru="Последние кадры"
           />
-          <div class="row">
-            <small id="stamp"></small
-            ><button
-              type="button"
-              class="link"
-              id="saveFrame"
-              data-ru="Сохранить"
-            >
-              Save image</button
-            ><button type="button" class="link" id="discard" data-ru="Убрать">
-              Remove
-            </button>
-          </div>
+          <small id="stamp"></small>
         </div>
-        <div class="row">
+        <div
+          id="chatTools"
+          role="group"
+          aria-label="Chat tools"
+          data-ru="Действия в чате"
+        >
+          <button id="react" type="button" aria-expanded="false"></button>
           <div id="controls" hidden>
-            <button
-              type="button"
-              id="quickSend"
-              class="link"
-              data-ru="Отправить кадр"
-            >
-              Capture &amp; send</button
-            ><button type="button" id="capture" class="link" data-ru="Просмотр">
-              Preview
-            </button>
+            <button type="button" id="showTools"></button>
+            <button type="button" id="history" aria-pressed="false"></button>
           </div>
-          <button
-            id="react"
-            type="button"
-            class="link"
-            aria-expanded="false"
-            data-ru="Реакции"
-          >
-            React
-          </button>
+          <button type="button" id="saveFrame"></button>
+          <button type="button" id="discard"></button>
         </div>
         <div class="row" id="reactions" hidden>
           <button type="button">❤️</button><button type="button">😂</button
@@ -241,12 +220,6 @@
             ↑
           </button>
         </div>
-        <label id="film"
-          ><input type="checkbox" id="history" />
-          <span data-ru="Хранить кадры за 15 секунд у себя"
-            >Keep last 15 seconds of stills locally</span
-          ></label
-        >
       </form>
     </section>
     <div role="alert" id="notice" hidden></div>

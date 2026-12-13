@@ -36,6 +36,27 @@
             >Show “Watch together” on videos</span
           ></label
         >
+        <details id="exceptions">
+          <summary data-ru="Настроить для сайта">Customize by site</summary>
+          <p
+            data-ru="Выберите открытый или сохранённый сайт. Настройка влияет только на кнопку, а не на воспроизведение."
+          >
+            Choose an open or saved site. This only changes the floating button,
+            not playback.
+          </p>
+          <div class="row">
+            <select id="site" aria-label="Website" data-ru="Сайт"></select>
+            <select
+              id="popup"
+              aria-label="Watch together button"
+              data-ru="Кнопка «Смотреть вместе»"
+            >
+              <option value="auto" data-ru="Автоматически">Automatic</option>
+              <option value="always" data-ru="Всегда">Always show</option>
+              <option value="never" data-ru="Никогда">Never show</option>
+            </select>
+          </div>
+        </details>
         <button
           class="link"
           id="restore"

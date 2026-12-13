@@ -1,5 +1,6 @@
 import { localCode, readCode, qrImage, scan } from "./pair";
 import { localize, t } from "./language";
+import { icon } from "./icons";
 import { selectVideo } from "./selection";
 import { BrowserHost } from "effect/ui/html";
 import { contacts, Home, HomeMessage } from "./home";
@@ -49,7 +50,7 @@ const codeInput = field("code", HTMLTextAreaElement),
   fileInput = field("file", HTMLInputElement),
   accept = field("accept", HTMLButtonElement),
   qr = field("qr", HTMLImageElement);
-const historyBox = field("history", HTMLInputElement),
+const historyBox = field("history", HTMLButtonElement),
   scrub = field("scrub", HTMLInputElement),
   message = field("message", HTMLTextAreaElement);
 const now = () => performance.now();
@@ -86,6 +87,30 @@ Effect.runPromise(
   Effect.gen(function* () {
     const prefs = yield* readSettings;
     localize(prefs.language);
+    icon(
+      field("showTools", HTMLButtonElement),
+      "toolbar",
+      t("Show video toolbar", "Показать панель на видео"),
+    );
+    icon(
+      historyBox,
+      "history",
+      t(
+        "Keep last 15 seconds of stills locally",
+        "Хранить кадры за 15 секунд у себя",
+      ),
+    );
+    icon(field("react", HTMLButtonElement), "react", t("React", "Реакции"));
+    icon(
+      field("saveFrame", HTMLButtonElement),
+      "save",
+      t("Save image", "Сохранить"),
+    );
+    icon(
+      field("discard", HTMLButtonElement),
+      "close",
+      t("Remove preview", "Убрать кадр"),
+    );
     function refreshAccess() {
       if (!connected && $("pair").hidden) location.reload();
     }
@@ -708,7 +733,6 @@ async function attach() {
 }
 $("attach").onclick = attach;
 function detach() {
-  quickSend.disabled = false;
   record("player detached");
   port = null;
   local = null;
@@ -720,7 +744,7 @@ function detach() {
   $("metrics").textContent = "";
   $("play").hidden = $("controls").hidden = true;
   $("attach").hidden = !connected;
-  historyBox.checked = false;
+  historyBox.setAttribute("aria-pressed", "false");
 }
 chrome.runtime?.onConnect.addListener((p) => {
   if (
@@ -732,8 +756,10 @@ chrome.runtime?.onConnect.addListener((p) => {
   )
     return;
   port = p;
+  toolbar(false);
   p.onDisconnect.addListener(detach);
   p.onMessage.addListener((raw: unknown) => {
+    if (p !== port || !connected) return;
     const parsed = parsePlayerEvent(raw);
     if (Option.isNone(parsed)) return;
     const m = parsed.value;
@@ -743,10 +769,7 @@ chrome.runtime?.onConnect.addListener((p) => {
       return;
     }
     if (m.type === "quickFrame") {
-      if (quickSend.disabled && p === port && connected) {
-        quickSend.disabled = false;
-        post("", m.frame);
-      }
+      post("", m.frame);
       return;
     }
     if (m.type === "frames") {
@@ -754,8 +777,7 @@ chrome.runtime?.onConnect.addListener((p) => {
       return;
     }
     if (m.type === "blocked") {
-      quickSend.disabled = false;
-      historyBox.checked = false;
+      historyBox.setAttribute("aria-pressed", "false");
       notify(
         t(
           "This video blocks frame capture. No image was shared.",
@@ -813,14 +835,19 @@ chrome.runtime?.onConnect.addListener((p) => {
 $("play").onclick = () => {
   if (local) action(!local.paused, local.time);
 };
-$("capture").onclick = () => command({ type: "capture" });
-const quickSend = field("quickSend", HTMLButtonElement);
-quickSend.onclick = () => {
-  quickSend.disabled = true;
-  command({ type: "quickCapture" });
+function toolbar(reveal: boolean) {
+  command({
+    type: "toolbar",
+    russian: document.documentElement.lang === "ru",
+    reveal,
+  });
+}
+$("showTools").onclick = () => toolbar(true);
+historyBox.onclick = () => {
+  const keep = historyBox.getAttribute("aria-pressed") !== "true";
+  historyBox.setAttribute("aria-pressed", String(keep));
+  command({ type: "history", keep });
 };
-historyBox.onchange = () =>
-  command({ type: "history", keep: historyBox.checked });
 
 let frames: readonly Frame[] = [],
   selected: Frame | null = null;
@@ -947,20 +974,29 @@ function showMessage(m: Chat, mine: boolean) {
     );
     const tools = document.createElement("div");
     tools.className = "tools";
-    function tool(label: string, action: () => void) {
+    function tool(
+      name: "draw" | "save" | "trash",
+      label: string,
+      action: () => void,
+    ) {
       const button = document.createElement("button");
-      button.textContent = label;
+      icon(button, name, label);
       button.onclick = action;
       tools.append(button);
-      return button;
     }
     if (time !== undefined)
-      tool(t("Draw", "Рисовать"), () => editFrames([{ image: img.src, time }]));
-    tool(t("Save", "Сохранить"), () => saveImage(img.src, time));
-    tool(t("Delete", "Удалить"), () => {
-      if (m.text) shot.remove();
-      else item.remove();
-    }).title = t("Delete screenshot for me only", "Удалить только у меня");
+      tool("draw", t("Draw", "Рисовать"), () =>
+        editFrames([{ image: img.src, time }]),
+      );
+    tool("save", t("Save image", "Сохранить"), () => saveImage(img.src, time));
+    tool(
+      "trash",
+      t("Delete screenshot for me only", "Удалить только у меня"),
+      () => {
+        if (m.text) shot.remove();
+        else item.remove();
+      },
+    );
     shot.oncontextmenu = (event) => {
       event.preventDefault();
       shot.focus({ preventScroll: true });

@@ -1,65 +1,46 @@
 import { Effect, Schema } from "effect";
 import { Language } from "./preferences";
+import { automaticPopup, Site, socialSite } from "./popup";
+import { inVideo, overlay } from "./overlay";
 import { findVideo } from "./video";
 
 declare global {
   interface Window {
-    duetDiscovery?: boolean;
+    duetDiscovery?: () => void;
   }
-}
-if (!window.duetDiscovery) {
-  window.duetDiscovery = true;
-  void discover();
 }
 
-async function discover() {
-  const key = "hide:" + location.origin;
-  const host = document.createElement("div");
-  const root = host.attachShadow({ mode: "closed" });
-  root.innerHTML = `<style>:host{all:initial;position:fixed!important;z-index:2147483647!important;display:flex!important;background:#18201f!important;border:1px solid #63706d!important;border-radius:7px!important;overflow:hidden!important}button{font:600 13px system-ui;color:#eaf6f2;background:none;border:none;padding:7px;cursor:pointer}button:hover,button:focus-visible{background:#324b44;outline:1px solid #85e5ca;outline-offset:-2px}b{color:#85e5ca}</style><button><b aria-hidden="true">▶</b> <span></span></button><button>×</button>`;
-  const [open, hide] = root.querySelectorAll("button");
-  const text = root.querySelector("span");
-  if (!open || !hide || !text) return;
-  let pending = false,
-    enabled = false,
-    russian = false;
-  const observer = new MutationObserver(schedule);
-  const resize = new ResizeObserver(schedule);
-  function schedule() {
-    if (!enabled || pending) return;
-    pending = true;
-    requestAnimationFrame(() => {
-      pending = false;
-      if (!enabled || document.fullscreenElement || document.hidden)
-        return host.remove();
-      const videos = document.querySelectorAll("video");
-      for (const candidate of videos) resize.observe(candidate);
-      const video = videos[findVideo().index];
-      if (!video) return host.remove();
-      const rect = video.getBoundingClientRect();
-      host.style.setProperty(
-        "top",
-        Math.max(4, rect.top + 10) + "px",
-        "important",
-      );
-      host.style.setProperty(
-        "right",
-        Math.max(4, innerWidth - rect.right + 10) + "px",
-        "important",
-      );
-      if (!host.isConnected) document.documentElement.append(host);
+const ancestors = location.ancestorOrigins;
+const site = Schema.decodeUnknownOption(Site)(
+  ancestors[ancestors.length - 1] ?? location.origin,
+);
+if (!window.duetDiscovery && site._tag === "Some") discover(site.value);
+
+function discover(site: typeof Site.Type) {
+  const key = "hide:" + site;
+  const bar = overlay();
+  let pending = 0;
+  function dismiss() {
+    cancelAnimationFrame(pending);
+    bar.hide();
+  }
+  window.duetDiscovery = dismiss;
+  const open = document.createElement("button"),
+    hide = document.createElement("button");
+  hide.textContent = "×";
+  bar.root.append(open, hide);
+  let russian = false,
+    always = false;
+  function hover(e: PointerEvent) {
+    if (!e.isTrusted || window.duetPlayer || e.target === bar.host) return;
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(() => {
+      const video = document.querySelectorAll("video")[findVideo().index];
+      if (!video || !inVideo(video, e) || (!always && !automaticPopup(video)))
+        return bar.hide();
+      bar.show(video);
     });
   }
-  const events = [
-    "resize",
-    "scroll",
-    "loadedmetadata",
-    "play",
-    "pause",
-    "emptied",
-    "fullscreenchange",
-    "visibilitychange",
-  ];
   const settings = Schema.Struct({
     hidden: Schema.optional(Schema.Boolean),
     floating: Schema.optional(Schema.Boolean),
@@ -77,52 +58,33 @@ async function discover() {
       chrome.runtime.sendMessage<unknown, unknown>("allowed"),
     );
     return {
-      language: prefs.language,
-      enabled: !prefs.hidden && prefs.floating !== false && allowed === true,
+      ...prefs,
+      allowed: yield* Schema.decodeUnknownEffect(Schema.Boolean)(allowed),
     };
   });
   let revision = 0;
-  const refresh = async () => {
+  async function refresh() {
     const current = ++revision;
-    const prefs = await Effect.runPromise(
-      read().pipe(
-        Effect.orElseSucceed(() => ({ language: undefined, enabled: false })),
-      ),
-    );
+    const result = await Effect.runPromise(Effect.option(read()));
     if (current !== revision) return;
-    russian =
-      prefs.language === "ru" ||
-      (!prefs.language && navigator.language.startsWith("ru"));
-    text.textContent = russian ? "Смотреть вместе" : "Watch together";
+    window.removeEventListener("pointermove", hover, true);
+    dismiss();
+    if (result._tag === "None") return;
+    const prefs = result.value;
+    if (!prefs.allowed || prefs.hidden || prefs.floating === false) return;
+    always = prefs.hidden === false;
+    if (!always && socialSite(site)) return;
+    russian = (prefs.language || navigator.language).startsWith("ru");
+    open.textContent = russian ? "▶ Смотреть вместе" : "▶ Watch together";
     hide.title = russian ? "Скрыть на этом сайте" : "Hide on this site";
     hide.setAttribute("aria-label", hide.title);
-    enabled = prefs.enabled;
-    for (const event of events) {
-      if (enabled) window.addEventListener(event, schedule, true);
-      else window.removeEventListener(event, schedule, true);
-    }
-    if (!enabled) {
-      observer.disconnect();
-      resize.disconnect();
-      host.remove();
-      return;
-    }
-    observer.observe(document.documentElement, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["hidden", "class", "src", "aria-hidden"],
-    });
-    resize.observe(document.documentElement);
-    schedule();
-  };
+    window.addEventListener("pointermove", hover, true);
+  }
   open.onclick = async (e) => {
     if (!e.isTrusted) return;
-    if (await chrome.runtime.sendMessage("watch")) {
-      enabled = false;
-      host.remove();
-    } else
-      text.textContent = russian
+    if (await chrome.runtime.sendMessage("watch")) bar.hide();
+    else
+      open.textContent = russian
         ? "Нажмите Duet в Chrome"
         : "Click Duet in Chrome";
   };
@@ -135,5 +97,12 @@ async function discover() {
     )
       void refresh();
   });
-  await refresh();
+  for (const event of [
+    "scroll",
+    "resize",
+    "visibilitychange",
+    "fullscreenchange",
+  ])
+    window.addEventListener(event, dismiss, true);
+  void refresh();
 }

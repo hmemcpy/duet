@@ -5,6 +5,21 @@ import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { once } from "node:events";
+import { Schema } from "effect";
+import { Site, socialSite } from "../src/popup";
+
+test("Automatic hides social sites without matching unrelated domains", () => {
+  const site = Schema.decodeUnknownSync(Site);
+  for (const host of [
+    "x.com",
+    "www.threads.net",
+    "threads.com",
+    "m.facebook.com",
+  ]) {
+    assert.ok(socialSite(site("https://" + host)));
+  }
+  assert.ok(!socialSite(site("https://netflix.com")));
+});
 
 test("Watch together follows video, dismissal and display preferences", async (t) => {
   const video = execFileSync("ffmpeg", [
@@ -13,9 +28,9 @@ test("Watch together follows video, dismissal and display preferences", async (t
     "-f",
     "lavfi",
     "-i",
-    "testsrc2=size=640x360:rate=8",
+    "testsrc2=size=320x180:rate=2",
     "-t",
-    "3",
+    "65",
     "-c:v",
     "libvpx",
     "-deadline",
@@ -66,6 +81,22 @@ test("Watch together follows video, dismissal and display preferences", async (t
   await settings.getByText("Allowed on all websites").waitFor();
   await page.bringToFront();
   const toolbar = page.locator("html > div");
+  const hover = async () => {
+    await page.waitForFunction(
+      () =>
+        (document.querySelector("video")?.duration ?? 0) >= 60 &&
+        Number.isFinite(document.querySelector("video")?.duration),
+    );
+    await page.locator("video").first().hover();
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  };
+  await hover();
+  assert.equal(await toolbar.count(), 0);
   await page.evaluate(() => {
     const video = document.querySelector("video");
     if (!video) throw Error("Missing player");
@@ -75,13 +106,42 @@ test("Watch together follows video, dismissal and display preferences", async (t
       document.body.prepend(large);
     }
   });
+  await hover();
   await toolbar.waitFor();
+  await toolbar.waitFor({ state: "detached", timeout: 5000 });
+  await page.locator("body").evaluate((el) => el.setAttribute("role", "feed"));
+  await hover();
+  assert.equal(await toolbar.count(), 0);
+  await settings.bringToFront();
+  await settings.getByText("Customize by site").click();
+  await settings.selectOption("#site", new URL(page.url()).origin);
+  assert.equal(await settings.inputValue("#popup"), "auto");
+  if (process.env.CAPTURES)
+    await settings
+      .locator("#exceptions")
+      .screenshot({ path: resolve(process.env.CAPTURES, "exceptions.png") });
+  await settings.selectOption("#popup", "always");
+  await page.bringToFront();
+  await hover();
+  await toolbar.waitFor();
+  await settings.bringToFront();
+  await settings.selectOption("#popup", "never");
+  await settings.waitForSelector("#restore");
+  await page.bringToFront();
+  await page.locator("body").evaluate((el) => el.removeAttribute("role"));
+  await hover();
+  assert.equal(await toolbar.count(), 0);
+  await settings.bringToFront();
+  await settings.selectOption("#popup", "auto");
+  await settings.waitForSelector("#restore", { state: "hidden" });
+  await page.bringToFront();
   await page
     .locator("video")
     .first()
     .evaluate((v) => v.remove());
   await toolbar.waitFor({ state: "detached" });
   await page.locator("video").evaluate((v) => v.setAttribute("width", "640"));
+  await hover();
   await toolbar.waitFor();
   const box = await toolbar.boundingBox();
   assert.ok(box);
@@ -90,11 +150,39 @@ test("Watch together follows video, dismissal and display preferences", async (t
   await settings.bringToFront();
   await settings.getByText("Restore hidden sites").click();
   await page.bringToFront();
+  await hover();
   await toolbar.waitFor();
+  await page.evaluate((port) => {
+    const frame = document.createElement("iframe");
+    frame.width = "680";
+    frame.height = "400";
+    frame.src = `http://localhost:${port}/`;
+    document.body.replaceChildren(frame);
+  }, address.port);
+  const embed = page.frameLocator("iframe");
+  await embed.locator("video").evaluate(async (v) => {
+    if (!(v instanceof HTMLVideoElement)) throw Error("Missing player");
+    v.width = 640;
+    if (v.readyState < 2)
+      await new Promise((resolve) =>
+        v.addEventListener("loadeddata", resolve, { once: true }),
+      );
+  });
+  await embed.locator("video").hover();
+  const embeddedBar = embed.locator("html > div");
+  await embeddedBar.waitFor({ timeout: 5000 });
+  const bounds = await embeddedBar.boundingBox();
+  assert.ok(bounds);
+  await page.mouse.click(bounds.x + bounds.width - 18, bounds.y + 18);
+  await settings.waitForSelector("#restore");
+  assert.equal(await settings.inputValue("#site"), new URL(page.url()).origin);
+  assert.equal(await settings.inputValue("#popup"), "never");
   await settings.bringToFront();
+  await settings.getByText("Restore hidden sites").click();
   await settings.getByRole("checkbox").uncheck();
   await page.bringToFront();
-  await toolbar.waitFor({ state: "detached" });
+  await embed.locator("video").hover();
+  await embeddedBar.waitFor({ state: "detached" });
   const panel = await context.newPage();
   await panel.goto(`chrome-extension://${id}/panel.html`);
   await panel.waitForSelector("#create");

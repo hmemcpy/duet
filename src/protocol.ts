@@ -44,7 +44,11 @@ const PlayerEvent = S.Union([
 export type PlayerEvent = typeof PlayerEvent.Type;
 const Command = S.Union([
   S.Struct({ type: S.Literal("history"), keep: S.Boolean }),
-  S.Struct({ type: S.Literals(["capture", "quickCapture"]) }),
+  S.Struct({
+    type: S.Literal("toolbar"),
+    russian: S.Boolean,
+    reveal: S.Boolean,
+  }),
   S.Struct({
     type: S.Literal("apply"),
     paused: S.Boolean,
