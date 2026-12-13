@@ -4,7 +4,7 @@ Watch a video with a friend. Pause to talk about a scene and it pauses for both 
 
 Chat, draw on a still frame or start a call beside the video. Your mic and camera stay off until you turn them on.
 
-![Two friends exchange an invitation, share a frame and start a call in Duet](docs/watch.png)
+![Duet’s Watch together button over NASA’s Earthrise video on YouTube, with the invitation panel open in Chrome](docs/youtube.jpg)
 
 ## Get started
 
@@ -26,4 +26,4 @@ Open `chrome://extensions`, enable **Developer mode** and choose **Load unpacked
 
 Duet needs **Site access → On all sites** because the player can load from a different site than the page you’re watching.
 
-[Setup screenshot](docs/settings.png) · [Design notes](docs/design.md) · [Store listing and releases](docs/store/README.md)
+[Setup](docs/settings.png) · [Invitation and call preview](docs/watch.png) · [Design notes](docs/design.md) · [Store listing and releases](docs/store/README.md)
