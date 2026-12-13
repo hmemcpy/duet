@@ -589,10 +589,8 @@ body {
   line-height: 22px;
   font-weight: 300;
   color: var(--ink);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
+  padding-block: 5px;
+  text-wrap: balance;
 }
 
 .footer-heart {
@@ -831,7 +829,9 @@ body {
   .still-img {
     object-position: top center;
   }
+}
 
+@media (max-width: 960px) {
   .site-footer {
     height: 220px;
     padding: 0 0 40px;
