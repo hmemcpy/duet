@@ -250,6 +250,7 @@ body {
 }
 
 .wordmark {
+  gap: 6px;
   font-size: 22px;
   line-height: 26px;
   font-weight: 700;
