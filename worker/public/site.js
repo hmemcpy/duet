@@ -88,7 +88,79 @@
       /* Native controls remain available. */
     });
   };
-  promo.onclose = () => video.pause();
+  const seek = promo.querySelector("#seek");
+  const elapsed = promo.querySelector("#elapsed");
+  const duration = promo.querySelector("#duration");
+  const clock = (seconds) =>
+    Math.floor(seconds / 60) +
+    ":" +
+    String(Math.floor(seconds % 60)).padStart(2, "0");
+  let pointer = null;
+
+  function showTime(seconds) {
+    elapsed.textContent = clock(seconds);
+    seek.setAttribute(
+      "aria-valuetext",
+      clock(seconds) + " of " + duration.textContent,
+    );
+  }
+  function syncTimeline() {
+    if (pointer !== null || seek.disabled) return;
+    seek.value = String(video.currentTime);
+    showTime(video.currentTime);
+  }
+  video.addEventListener("durationchange", () => {
+    seek.disabled = !Number.isFinite(video.duration) || video.duration <= 0;
+    if (seek.disabled) return;
+    seek.max = String(video.duration);
+    duration.textContent = clock(Math.round(video.duration));
+    syncTimeline();
+  });
+  video.addEventListener("timeupdate", syncTimeline);
+  video.addEventListener("seeked", syncTimeline);
+
+  // A touch can update the range without firing change in mobile WebKit.
+  // Take ownership of the gesture and seek just once when the finger lifts.
+  function preview(event) {
+    const { left, width } = seek.getBoundingClientRect();
+    const fraction = Math.max(0, Math.min(1, (event.clientX - left) / width));
+    seek.value = String(fraction * video.duration);
+    showTime(seek.valueAsNumber);
+  }
+  function commitSeek() {
+    pointer = null;
+    video.currentTime = seek.valueAsNumber;
+  }
+  function resetTimeline() {
+    pointer = null;
+    syncTimeline();
+  }
+  seek.addEventListener("pointerdown", (event) => {
+    if (seek.disabled || !event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    pointer = event.pointerId;
+    seek.setPointerCapture(pointer);
+    preview(event);
+  });
+  seek.addEventListener("pointermove", (event) => {
+    if (event.pointerId === pointer) preview(event);
+  });
+  seek.addEventListener("pointerup", (event) => {
+    if (event.pointerId !== pointer) return;
+    preview(event);
+    commitSeek();
+  });
+  seek.addEventListener("lostpointercapture", (event) => {
+    if (event.pointerId === pointer) resetTimeline();
+  });
+  // Keep native keyboard and assistive technology controls working.
+  seek.addEventListener("input", () => {
+    if (pointer === null) commitSeek();
+  });
+  promo.onclose = () => {
+    video.pause();
+    resetTimeline();
+  };
   promo.onclick = (event) => {
     if (event.target === promo) promo.close();
   };

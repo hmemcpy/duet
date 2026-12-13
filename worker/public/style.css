@@ -963,6 +963,27 @@ body {
   aspect-ratio: 16/9;
   background: black;
 }
+.promo-timeline {
+  display: none;
+}
+@media (any-pointer: coarse), (max-width: 700px) {
+  .promo-timeline {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 2px 16px 6px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  #seek {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    cursor: pointer;
+    accent-color: #7be3c7;
+    touch-action: none;
+  }
+}
 body:has(#promo[open]) {
   overflow: hidden;
 }
@@ -977,5 +998,22 @@ body:has(#promo[open]) {
 @media (min-width: 701px) {
   .hero {
     min-height: 240px;
+  }
+}
+
+@media (max-height: 470px) and (any-pointer: coarse),
+  (max-height: 470px) and (max-width: 700px) {
+  #promo {
+    width: min(95vw, calc((100dvh - 108px) * 16 / 9));
+  }
+  #promo header {
+    flex-wrap: nowrap;
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+  #promo-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
