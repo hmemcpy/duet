@@ -738,6 +738,15 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
       const extensionId = new URL(a.panel.url()).hostname;
       await a.panel.close();
       await landing.goto(link);
+      await landing.click("#join");
+      await landing.waitForSelector("#copy");
+      await landing.click("#copy");
+      await landing.getByText("Copied. Paste the link into Duet.").waitFor();
+      assert.ok(
+        await landing.evaluate(
+          async () => (await navigator.clipboard.readText()) === location.href,
+        ),
+      );
       const result = await landing.evaluate(
         (id) =>
           chrome.runtime.sendMessage(id, {

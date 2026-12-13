@@ -8,7 +8,7 @@ While watching together, move over the video to see the toolbar. The camera open
 
 ## Invitations and video links
 
-The trial uses manual pairing until the Worker is deployed. In builds with the invitation origin enabled, a new invitation uses a single-use link. The sender can include the current video after reviewing its address. The recipient chooses whether to open it. Once connected, either person can offer a new link from **•••**. A received link never navigates a tab without a click.
+Each invitation link works once. The sender can include the current video after reviewing its address. The recipient chooses whether to open it. Once connected, either person can offer a new link from **•••**. A received link never navigates a tab without a click.
 
 **Use a code or QR instead** keeps the original offer and reply exchange. Saved friends can use either method. Their pairing key protects the connection details in both cases.
 

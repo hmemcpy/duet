@@ -1,8 +1,6 @@
 import { Duration, Effect, Option, Schema as S, Schedule } from "effect";
 
-// Not deployed yet, so this is the `wrangler dev` origin. Change it to the
-// relay's workers.dev origin after the first deploy.
-export const joinOrigin = "http://localhost:8787";
+export const joinOrigin = "https://duet-signaling.hmemcpy.workers.dev";
 
 const limit = 65536;
 const ttl = 5 * 60 * 1000;

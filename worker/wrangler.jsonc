@@ -10,5 +10,5 @@
   "durable_objects": {
     "bindings": [{ "name": "INVITATIONS", "class_name": "Invitation" }],
   },
-  "migrations": [{ "tag": "v1", "new_classes": ["Invitation"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Invitation"] }],
 }

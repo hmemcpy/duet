@@ -8,7 +8,7 @@ Use the **Entertainment** category. Chrome reads the title and short description
 
 Watch a video with a friend, even when you’re miles apart. If you pause to talk about a scene or rewind to catch something you missed, the video pauses or rewinds for both of you.
 
-Choose “Invite someone” and exchange the invitation and reply in a private chat. Once connected, you can share the video from the panel.
+Choose “Invite someone” and send the private link. Include the video if you want your friend to open it when they join. Keep both panels open while you watch.
 
 Chat, react or draw on a still frame right beside the video. You can start a call whenever you like. Your microphone and camera stay off until you turn each one on.
 
@@ -16,13 +16,13 @@ You each stream the video from the original site, so you both need access to it.
 
 Duet needs access to all sites because a page can load its player from another site. It finds players locally in your browser. You can hide the “Watch together” button in Settings.
 
-Chat and calls travel directly between your browsers. Share invitations and replies privately because they can include IP addresses. Some networks block direct connections.
+Cloudflare handles encrypted invitations for up to five minutes. Chat and calls travel directly between your browsers. Share invitations and replies privately because they can include IP addresses. Some networks block direct connections.
 
 ## Русский
 
 Смотрите видео вдвоём, даже если вы далеко друг от друга. Хотите обсудить сцену или ещё раз посмотреть момент, который пропустили? Поставьте видео на паузу или отмотайте назад. То же самое произойдёт у друга.
 
-Нажмите «Пригласить друга» и обменяйтесь приглашением и ответом в личной переписке. После подключения можно отправить видео из боковой панели.
+Нажмите «Пригласить друга» и отправьте ссылку в личном сообщении. Можно добавить видео, чтобы друг открыл его при подключении. Оставьте обе боковые панели открытыми.
 
 В чате рядом с видео можно переписываться, отправлять реакции и рисовать на кадрах. Можно и созвониться. Микрофон и камера выключены, пока вы сами их не включите по отдельности.
 
@@ -30,13 +30,17 @@ Chat and calls travel directly between your browsers. Share invitations and repl
 
 Плеер может загружаться с другого сайта, поэтому Duet нужен доступ ко всем сайтам. Поиск плееров происходит в вашем браузере. Кнопку «Смотреть вместе» можно скрыть в настройках.
 
-Сообщения и звонки передаются напрямую между браузерами. В приглашении и ответе могут быть IP-адреса, поэтому отправляйте их только в личной переписке. Некоторые сети блокируют прямые соединения.
+Cloudflare хранит зашифрованные приглашения до пяти минут. Сообщения и звонки передаются напрямую между браузерами. В приглашении и ответе могут быть IP-адреса, поэтому отправляйте их только в личной переписке. Некоторые сети блокируют прямые соединения.
 
 ## Review instructions
 
 Use two browser profiles with Duet installed. Keep site access set to “On all sites”. Enter a different display name in each profile and click Done. Skip device tests. Open the same ordinary HTML5 video in each profile and click Duet in both toolbars. Keep both panels open.
 
-1. In the first profile, choose Invite someone, then Copy invite.
+To test a link, choose Invite someone, select Include this video, then Copy invite link. Paste the link in the second panel and choose Join and open video. The invitation page can open the panel for the published extension.
+
+To test manual pairing, start over in both panels.
+
+1. In the first profile, choose Invite someone, then Use a code or QR instead and Copy invite.
 2. In the second, choose I have an invitation, paste it and select Create reply. Copy the reply.
 3. In the first, paste the reply and click Watch together.
 4. Play, pause and seek from either side. Send a chat message. Choose Leave to end the session.
@@ -47,10 +51,10 @@ No Duet login or subscription is required. Microphone and camera access are opti
 
 - **Single purpose** - Two people watch the same web video in sync, with chat, reactions, still frames and optional calls alongside the video.
 - **sidePanel** - Keeps the invitation, reply, playback controls, chat and optional call controls beside the selected video.
-- **Host permissions** - A page can embed a video from a different origin. Duet needs HTTP and HTTPS access to discover players across sites and frames, show the Watch together button and control the selected player. Discovery runs locally. A user can hide the button per site or disable it in Settings.
+- **Host permissions** - A page can embed a video from a different origin. Duet needs HTTP and HTTPS access to discover players across sites and frames, show the Watch together button and control the selected player. Discovery runs locally. Link invitations send encrypted connection details to the Duet Worker on Cloudflare. A user can hide the button per site or disable it in Settings.
 - **scripting** - Runs packaged scripts to detect players, apply playback controls and capture supported frames when the user requests a still or enables recent stills.
 - **webNavigation** - Locates frames within the selected tab so Duet can find an embedded player.
-- **storage** - Saves the display name, language, button preferences, hidden sites and mutually saved friendships locally, including pairing keys for encrypted return invitations.
+- **storage** - Saves the display name, language, button preferences, hidden sites and mutually saved friendships locally, including pairing keys for encrypted return invitations. A pending link stays in session storage until the panel reads it or the browser exits.
 
 Remove the old activeTab justification. The extension uses packaged code. Check the [privacy policy](../../PRIVACY.md) against the submitted version before certifying disclosures. It covers shared names, communications, website content and network information including IP addresses.
 

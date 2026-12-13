@@ -1,6 +1,6 @@
 # Duet privacy policy
 
-Duet is a Chrome extension that synchronizes video playback between two people. No account is required. The trial build uses manual invitations. Builds with link invitations enabled use a temporary connection service on Cloudflare.
+Duet is a Chrome extension that synchronizes video playback between two people. No account is required. Link invitations use a temporary connection service on Cloudflare. Manual invitations work without that service.
 
 ## What Duet handles
 
