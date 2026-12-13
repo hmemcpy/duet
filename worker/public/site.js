@@ -7,7 +7,10 @@
 
   async function desktopBrowser() {
     const { userAgent, userAgentData, brave } = navigator;
-    if (userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/.test(userAgent))
+    if (
+      userAgentData?.mobile ||
+      /Android|iPhone|iPad|iPod|Mobile/.test(userAgent)
+    )
       return null;
 
     const brands = userAgentData?.brands.map(({ brand }) => brand) ?? [];
@@ -79,29 +82,6 @@
         if (pill) pill.classList.add("is-in");
       });
     });
-
-    // Scroll reveals
-    const revealEls = document.querySelectorAll("[data-reveal]");
-    if ("IntersectionObserver" in window) {
-      const io = new IntersectionObserver(
-        function (entries) {
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("is-in");
-              io.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.18, rootMargin: "0px 0px -40px 0px" },
-      );
-      revealEls.forEach(function (el) {
-        io.observe(el);
-      });
-    } else {
-      revealEls.forEach(function (el) {
-        el.classList.add("is-in");
-      });
-    }
   }
 
   window.addEventListener("resize", function () {
@@ -110,11 +90,17 @@
 
   const promo = document.querySelector("#promo");
   const video = promo.querySelector("video");
-  document.querySelector("#watch").onclick = () => {
-    promo.showModal();
-    video.play().catch(() => {
-      /* Native controls remain available. */
-    });
+  const watch = document.querySelector("#watch");
+  // Without JavaScript the native play button remains available.
+  video.controls = false;
+  watch.hidden = false;
+  video.addEventListener("click", () => {
+    if (!watch.hidden) watch.click();
+  });
+  watch.onclick = () => {
+    watch.hidden = true;
+    video.controls = true;
+    video.play().catch(() => video.focus());
   };
   const seek = promo.querySelector("#seek");
   const elapsed = promo.querySelector("#elapsed");
@@ -185,11 +171,4 @@
   seek.addEventListener("input", () => {
     if (pointer === null) commitSeek();
   });
-  promo.onclose = () => {
-    video.pause();
-    resetTimeline();
-  };
-  promo.onclick = (event) => {
-    if (event.target === promo) promo.close();
-  };
 })();
