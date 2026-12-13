@@ -4,25 +4,13 @@ const style = `
 }
 :root {
   color-scheme: dark;
-  --bg: #181b1d;
-  --surface: #222629;
-  --accent: #85e4c7;
-  --ink: #102923;
-  --line: #393f42;
-  --muted: #b2bdc1;
-  --text: #f4f6f6;
-}
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --bg: #fafbf9;
-    --surface: #fff;
-    --accent: #056a55;
-    --ink: #fff;
-    --line: #d4ddda;
-    --muted: #52625e;
-    --text: #192824;
-  }
+  --bg: #111922;
+  --surface: #1b222c;
+  --accent: #e6eaf0;
+  --ink: #111922;
+  --line: #2a3540;
+  --muted: #8b939e;
+  --text: #e6eaf0;
 }
 body {
   margin: 0;
@@ -32,19 +20,19 @@ body {
   padding: 24px;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.5 system-ui, sans-serif;
+  font: 13px/1.5 Inter, system-ui, sans-serif;
 }
 main {
   width: 100%;
   max-width: 380px;
-  padding: 28px;
-  background: var(--surface);
+  padding: 16px;
+  background: linear-gradient(#212831,#141b23);
   border: 1px solid var(--line);
   border-radius: 14px;
 }
 h1 {
   margin: 0 0 8px;
-  font-size: 22px;
+  font-size: 18px;
   line-height: 1.25;
   letter-spacing: -0.6px;
 }
@@ -53,11 +41,12 @@ p {
 }
 button {
   width: 100%;
-  padding: 12px 18px;
+  padding: 8px 12px;
   border: 1px solid transparent;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--ink);
+  border-radius: 12px;
+  background: linear-gradient(#3b4650,#2a3540);
+  border-color:#6f7884;
+  color: var(--text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -173,6 +162,7 @@ const html = `<!doctype html>
   </head>
   <body>
     <main>
+      <svg width="36" height="32" viewBox="0 0 36 32" aria-label="Duet"><path fill="#219c82" d="M3 5Q3 0 8 3L27 14Q30 16 27 18L8 29Q3 32 3 27Z"/><path fill="#7be3c7" d="M15 7Q15 4 19 6L34 15Q36 16 34 17L19 26Q15 28 15 25Z"/></svg>
       <h1 data-ru="Друг ждёт вас, чтобы посмотреть вместе">
         Your friend is waiting to watch with you
       </h1>

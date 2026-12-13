@@ -248,7 +248,9 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await a.panel.getByText("Saved · Sam").waitFor();
   await b.panel.getByText("Saved · Alex").waitFor();
   for (const { panel } of [a, b]) {
-    await panel.getByRole("button", { name: "Call", exact: true }).waitFor();
+    await panel.getByRole("button", { name: "Start a voice call" }).waitFor();
+    await panel.getByRole("button", { name: "Start a video call" }).waitFor();
+    await panel.locator("#shareRow").waitFor({ state: "hidden" });
     assert.ok(!(await panel.isVisible("#call")));
     const chat = await panel.locator("#log").boundingBox();
     assert.ok(
@@ -313,6 +315,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await a.player.waitForFunction(() => document.querySelector("video")?.paused);
   await a.panel.press("#timeline", "Home");
   await pausedAt(0);
+  await a.panel.click("#more summary");
   await a.panel.click("#history");
   assert.equal(await a.panel.getAttribute("#history", "aria-pressed"), "true");
   await a.player.evaluate(() => document.querySelector("video")?.play());
@@ -361,6 +364,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await bar.waitFor({ state: "detached" });
   await a.player.locator("video").hover();
   assert.equal(await bar.count(), 0);
+  await a.panel.click("#more summary");
   await a.panel.getByRole("button", { name: "Show video toolbar" }).click();
   await bar.waitFor();
   if (process.env.CAPTURES)
@@ -459,21 +463,23 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await a.player.waitForFunction(
     () => (document.querySelector("video")?.currentTime ?? Infinity) < 2,
   );
-  await a.panel.getByRole("button", { name: "Call", exact: true }).click();
+  await a.panel
+    .getByRole("button", { name: "Start a voice call", exact: true })
+    .click();
   await b.panel.waitForSelector("#answer");
   await screenshot(a.panel, "calling");
   await screenshot(b.panel, "incoming");
   await b.panel.click("#decline");
-  await a.panel.waitForSelector("#dial");
-  await b.panel.click("#dial");
+  await a.panel.getByRole("button", { name: "Start a voice call" }).waitFor();
+  await b.panel.click("#cam");
   await a.panel.click("#answer");
   for (const { panel } of [a, b]) {
-    await panel.waitForSelector("#devices");
+    await panel.waitForSelector("#devices.live");
     assert.equal(await panel.getAttribute("#mic", "aria-pressed"), "false");
     assert.equal(await panel.getAttribute("#cam", "aria-pressed"), "false");
   }
   await screenshot(b.panel, "in-call");
-  await b.panel.check("#lowData");
+  assert.equal(await b.panel.locator("#lowData").count(), 0);
   assert.equal(await b.panel.getAttribute("#cam", "aria-pressed"), "false");
   if (process.env.DUET_NETWORK === "1") {
     try {
@@ -511,8 +517,8 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     await b.panel.fill("#message", "after outage");
     await b.panel.press("#message", "Enter");
     await a.panel.getByText("after outage").waitFor();
-    await a.panel.waitForSelector("#devices");
-    await b.panel.waitForSelector("#devices");
+    await a.panel.waitForSelector("#devices.live");
+    await b.panel.waitForSelector("#devices.live");
     await a.player.evaluate(() => {
       const video = document.querySelector("video");
       if (video) video.currentTime = 8;
@@ -576,6 +582,13 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await setup.setViewportSize({ width: 480, height: 720 });
   await setup.waitForSelector("#audio");
   await screenshot(setup, "access");
+  await setup.check("#lowData");
+  await setup.waitForFunction(
+    async () => (await chrome.storage.local.get("lowData")).lowData === true,
+  );
+  await setup.reload();
+  await setup.waitForSelector("#lowData:checked");
+  assert.equal(await b.panel.getAttribute("#cam", "aria-pressed"), "false");
   for (const kind of ["audio", "video"]) {
     await setup.click(`#${kind}`);
     await setup.waitForSelector(`#${kind}Settings`);
@@ -625,7 +638,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     t.diagnostic("Physical mic and camera capture require DUET_TEST_DEVICES=1");
   await setup.close();
   await b.panel.click("#endCall");
-  await a.panel.waitForSelector("#dial");
+  await a.panel.getByRole("button", { name: "Start a voice call" }).waitFor();
   for (const { panel } of [a, b])
     assert.equal(
       await panel.evaluate(() =>
@@ -655,6 +668,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
     assert.ok(log.includes(event), event);
   await composer.fill("Private");
   await a.panel.getByText("Sam is typing…").waitFor();
+  await b.panel.click("#more summary");
   await b.panel.click("#leave");
   await a.player.waitForFunction(() => document.querySelector("video")?.paused);
   await a.panel.getByText(/^(Sam left|Disconnected)$/).waitFor();
@@ -727,6 +741,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
   await a.panel.getByText("Paused", { exact: true }).waitFor();
   await b.panel.getByText("Paused", { exact: true }).waitFor();
   await screenshot(a.panel, "opened");
+  await b.panel.click("#more summary");
   await b.panel.click("#leave");
   if (process.env.DUET_LINK_TEST === "1") {
     await openedVideo.close();
@@ -757,6 +772,7 @@ test("two independent Chrome profiles pair by QR, sync real video and exchange a
         .pages()
         .some((p) => p.url() === b.page.url()),
     );
+    await b.panel.click("#more summary");
     await b.panel.click("#leave");
     t.diagnostic(
       "Saved friends joined by link without opening the shared video",

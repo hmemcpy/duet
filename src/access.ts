@@ -98,6 +98,19 @@ async function setup() {
     sessionStorage.setItem("draftName", field("name", HTMLInputElement).value);
     location.reload();
   };
+  const lowData = field("lowData", HTMLInputElement);
+  lowData.checked = prefs.lowData ?? false;
+  lowData.onchange = async () => {
+    lowData.disabled = true;
+    const saved = await Effect.runPromise(
+      Effect.result(saveSettings({ lowData: lowData.checked })),
+    );
+    if (Result.isFailure(saved)) lowData.checked = !lowData.checked;
+    $("qualityError").textContent = Result.isFailure(saved)
+      ? t("Couldn’t save this setting.", "Не удалось сохранить настройку.")
+      : "";
+    lowData.disabled = false;
+  };
   floating.checked = prefs.floating !== false;
   floating.onchange = () =>
     Effect.runPromise(saveSettings({ floating: floating.checked }));

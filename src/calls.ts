@@ -23,6 +23,7 @@ export function setupCalls(
   host: boolean,
   iceServers: RTCIceServer[],
   peerName: () => string,
+  lowData: boolean,
 ) {
   const devices = {
     audio: field("mic", HTMLButtonElement),
@@ -41,16 +42,15 @@ export function setupCalls(
     $("callError").textContent = text;
     $("callError").hidden = !text;
   };
-  const lowData = field("lowData", HTMLInputElement);
-  lowData.onchange = async () => {
+  async function updateQuality() {
     const c = call;
     if (c?.state !== "live" || !c.tracks.video) return;
     const sender = c.pc.getSenders().find((s) => s.track === c.tracks.video);
     if (!sender) return;
-    lowData.disabled = true;
+
     try {
-      await c.tracks.video.applyConstraints(cameraConstraints(lowData.checked));
-      await tuneCamera(sender, lowData.checked);
+      await c.tracks.video.applyConstraints(cameraConstraints(lowData));
+      await tuneCamera(sender, lowData);
     } catch {
       if (call === c)
         error(
@@ -59,10 +59,10 @@ export function setupCalls(
             "Не удалось изменить качество. Выключите и включите камеру.",
           ),
         );
-    } finally {
-      lowData.disabled = false;
     }
-  };
+  }
+  let qualityUpdate = Promise.resolve();
+  let requested: Device | undefined;
   let interrupted = false;
   let collapsed = false;
   $("collapse").onclick = () => {
@@ -73,12 +73,13 @@ export function setupCalls(
     const state = call?.state || "idle";
     $("call").hidden =
       !supported || (state === "idle" && $("callError").hidden);
-    $("dial").hidden = !supported || state !== "idle";
+    $("devices").hidden = !supported;
     $("answer").hidden = $("decline").hidden = state !== "incoming";
     $("endCall").hidden = state === "idle" || state === "incoming";
-    $("endCall").textContent =
+    $("endCall").title =
       state === "outgoing" ? t("Cancel", "Отмена") : t("End call", "Завершить");
-    $("devices").hidden = $("quality").hidden = state !== "live";
+    $("devices").classList.toggle("live", state === "live");
+    $("endCall").setAttribute("aria-label", $("endCall").title);
     $("callState").textContent = {
       idle: "",
       incoming: t(`${peerName()} is calling`, `${peerName()} звонит`),
@@ -99,17 +100,35 @@ export function setupCalls(
     for (const kind of kinds) {
       const button = devices[kind];
       const on = !!active?.tracks[kind];
-      button.disabled = !!active?.busy[kind];
-      button.textContent = `${kind === "audio" ? t("Mic", "Микрофон") : t("Camera", "Камера")} ${button.disabled ? "…" : flag(on)}`;
+      button.disabled =
+        !!active?.busy[kind] || (state !== "live" && state !== "idle");
       button.setAttribute("aria-pressed", String(on));
-      button.title =
-        kind === "audio"
-          ? on
-            ? t("Mute microphone", "Выключить микрофон")
-            : t("Turn on microphone", "Включить микрофон")
-          : on
-            ? t("Turn off camera", "Выключить камеру")
-            : t("Turn on camera", "Включить камеру");
+      const label =
+        state === "idle"
+          ? kind === "audio"
+            ? t("Start a voice call", "Позвонить")
+            : t("Start a video call", "Видеозвонок")
+          : kind === "audio"
+            ? on
+              ? t("Mute microphone", "Выключить микрофон")
+              : t("Turn on microphone", "Включить микрофон")
+            : on
+              ? t("Turn off camera", "Выключить камеру")
+              : t("Turn on camera", "Включить камеру");
+      button.title = label;
+      button.setAttribute("aria-label", label);
+    }
+    if (active?.state === "live" && requested && !active.tracks[requested]) {
+      $("callHint").textContent =
+        requested === "audio"
+          ? t(
+              "Call connected. Tap the mic to speak.",
+              "На связи. Нажмите на микрофон, чтобы говорить.",
+            )
+          : t(
+              "Call connected. Tap the camera to share video.",
+              "На связи. Нажмите на камеру, чтобы включить видео.",
+            );
     }
     self.hidden = !active?.tracks.video;
     partner.hidden = !active?.remote.video;
@@ -125,6 +144,7 @@ export function setupCalls(
     clearTimeout(timer);
     const old = call;
     call = null;
+    requested = undefined;
     interrupted = false;
     collapsed = false;
     if ("pc" in old) {
@@ -365,8 +385,9 @@ export function setupCalls(
             );
           return;
         }
+        const initialQuality = lowData;
         const result = await Effect.runPromise(
-          Effect.result(acquire(kind, lowData.checked)),
+          Effect.result(acquire(kind, initialQuality)),
         );
         if (Result.isFailure(result)) {
           record(
@@ -388,6 +409,7 @@ export function setupCalls(
         [track] = stream.getTracks();
         if (!track) throw Error("Missing track");
         if (call !== c) return track.stop();
+        if (requested === kind) requested = undefined;
         c.tracks[kind] = track;
         await sender.replaceTrack(track);
         if (call !== c) return track.stop();
@@ -397,7 +419,9 @@ export function setupCalls(
         };
         if (kind === "video") {
           self.srcObject = stream;
-          await tuneCamera(sender, lowData.checked).catch(() => {
+          if (initialQuality !== lowData)
+            await track.applyConstraints(cameraConstraints(lowData));
+          await tuneCamera(sender, lowData).catch(() => {
             if (call === c)
               error(
                 t(
@@ -422,11 +446,13 @@ export function setupCalls(
       if (call === c) draw();
     }
   }
-  $("dial").onclick = () => {
+  function dial(kind: Device) {
+    if (!supported || call) return;
+    requested = kind;
     const id = crypto.randomUUID();
     ring(id, "outgoing");
     send({ type: "call", event: "ring", id });
-  };
+  }
   $("answer").onclick = () => {
     if (call?.state === "incoming") {
       const { id } = call;
@@ -438,11 +464,16 @@ export function setupCalls(
   $("hear").onclick = () => {
     if (call?.state === "live") void listen(call);
   };
-  for (const kind of kinds) devices[kind].onclick = () => toggle(kind);
+  for (const kind of kinds)
+    devices[kind].onclick = () => (call ? toggle(kind) : dial(kind));
   window.addEventListener("pagehide", () => end("", false), { once: true });
   send({ type: "call", event: "hello" });
   return {
     draw,
+    setLowData(enabled: boolean) {
+      lowData = enabled;
+      qualityUpdate = qualityUpdate.then(updateQuality);
+    },
     sample() {
       if (call?.state === "live") void networkStats(call.pc).catch(() => {});
     },

@@ -3,6 +3,7 @@ import { isJoin, linksEnabled } from "./join";
 import { localCode, readCode, qrImage, scan } from "./pair";
 import { localize, t } from "./language";
 import { icon } from "./icons";
+import { findVideo } from "./video";
 import { videoInTab } from "./selection";
 import { BrowserHost } from "effect/ui/html";
 import { contacts, Home, HomeMessage } from "./home";
@@ -101,33 +102,6 @@ Effect.runPromise(
   Effect.gen(function* () {
     const prefs = yield* readSettings;
     localize(prefs.language);
-    const dial = field("dial", HTMLButtonElement);
-    const callLabel = t("Call", "Позвонить");
-    icon(dial, "call", callLabel);
-
-    dial.title = t(
-      "Call · Mic and camera start off",
-      "Позвонить · Микрофон и камера выключены",
-    );
-    icon(
-      field("leave", HTMLButtonElement),
-      "leave",
-      t("Leave watch", "Выйти из просмотра"),
-    );
-    icon(
-      field("showTools", HTMLButtonElement),
-      "toolbar",
-      t("Show video toolbar", "Показать панель на видео"),
-    );
-    icon(
-      historyBox,
-      "history",
-      t(
-        "Keep last 15 seconds of stills locally",
-        "Хранить кадры за 15 секунд у себя",
-      ),
-    );
-    icon(field("react", HTMLButtonElement), "react", t("React", "Реакции"));
     icon(
       field("saveFrame", HTMLButtonElement),
       "save",
@@ -156,6 +130,7 @@ Effect.runPromise(
       return;
     }
     myName = prefs.name;
+    lowData = prefs.lowData ?? false;
     const root = yield* BrowserHost.mountEffect(
       Home,
       { name: myName, people: contacts() },
@@ -191,6 +166,10 @@ Effect.runPromise(
       area: string,
     ) {
       if (area !== "local") return;
+      if (changes.lowData) {
+        lowData = changes.lowData.newValue === true;
+        calls?.setLowData(lowData);
+      }
       if (changes.language && !connected && $("pair").hidden) location.reload();
       if (!changes.name) return;
       const parsed = Schema.decodeUnknownOption(
@@ -231,6 +210,7 @@ Effect.runPromise(
   document.body.hidden = false;
   notify(t("Unable to read settings.", "Не удалось прочитать настройки."));
 });
+let lowData = false;
 let declinedOpening = false;
 const InvitePayload = Schema.Struct({
   code: Schema.NonEmptyString.check(Schema.isMaxLength(24000)),
@@ -260,6 +240,34 @@ function manual() {
   );
 }
 $("manual").onclick = manual;
+// The invitation preview is local. Never include its pixels in the link.
+async function previewMovie(target: chrome.scripting.InjectionTarget) {
+  const [match] = await chrome.scripting.executeScript({
+    target,
+    func: findVideo,
+  });
+  if (!match?.result || match.result.index < 0) return;
+  const [shot] = await chrome.scripting.executeScript({
+    target,
+    args: [match.result.index],
+    func: (index: number) => {
+      const video = document.querySelectorAll("video")[index];
+      if (!video?.videoWidth || video.mediaKeys) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = 640;
+      canvas.height = Math.max(
+        1,
+        Math.min(640, Math.round((640 * video.videoHeight) / video.videoWidth)),
+      );
+      canvas
+        .getContext("2d")
+        ?.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.82);
+    },
+  });
+  if (shot?.result && include.checked && !$("quick").hidden)
+    field("moviePreview", HTMLImageElement).src = shot.result;
+}
 async function quick() {
   $("out").hidden = $("input").hidden = true;
   $("quick").hidden = false;
@@ -274,7 +282,14 @@ async function quick() {
   );
   linkButton.disabled = true;
   const page = await pageInfo(invitingTab).catch(() => undefined);
-  if (page && (await Effect.runPromise(videoInTab(page.id)))._tag === "Found") {
+  const selected = page && (await Effect.runPromise(videoInTab(page.id)));
+  if (page && selected?._tag === "Found") {
+    const updatePreview = () => {
+      field("moviePreview", HTMLImageElement).src = "night.svg";
+      if (include.checked) void previewMovie(selected.target).catch(() => {});
+    };
+    include.onchange = updatePreview;
+    updatePreview();
     prepared = page;
     $("include").hidden = false;
     $("inviteTitle").textContent = page.video.title;
@@ -557,7 +572,8 @@ function start(creator: boolean) {
     $("notice").hidden = true;
     connected = true;
     started = now();
-    $("another").hidden = false;
+    $("another").hidden = $("react").hidden = $("leave").hidden = false;
+    field("moviePreview", HTMLImageElement).src = "night.svg";
     $("setup").hidden = true;
     $("metrics").before($("settings"));
     $("watch").hidden = false;
@@ -571,6 +587,7 @@ function start(creator: boolean) {
       host,
       peer.getConfiguration().iceServers ?? [],
       peerName,
+      lowData,
     );
     Effect.runFork(
       Effect.sync(pulse).pipe(
@@ -656,6 +673,7 @@ function lost(left = false) {
   finish();
   for (const id of [
     "another",
+    "react",
     "chooseTab",
     "received",
     "shareCard",
@@ -679,6 +697,7 @@ function lost(left = false) {
       "Начните заново с новым приглашением.",
     );
     const leave = $("leave");
+    $("watch").append(leave);
     leave.removeAttribute("aria-label");
     leave.removeAttribute("title");
     leave.textContent = t("Home", "Домой");
@@ -1137,10 +1156,8 @@ function refreshSharing() {
   const busy = !!incoming || !!sharePreview || !connected;
   $("chooseTab").hidden = busy || !!local;
   $("attach").hidden = busy || !!local;
-  $("shareRow").hidden = busy || !local;
-  $("shareHeading").textContent = partnerReady
-    ? t("Use current tab", "Текущая вкладка")
-    : t("Share this video", "Поделиться видео");
+  $("shareRow").hidden = busy || !local || partnerReady;
+  $("shareHeading").textContent = t("Share this video", "Поделиться видео");
   $("shareCard").hidden = !connected || !sharePreview;
   $("received").hidden = !connected || !incoming;
 }
@@ -1511,8 +1528,12 @@ function toolbar(reveal: boolean) {
     reveal,
   });
 }
-$("showTools").onclick = () => toolbar(true);
+$("showTools").onclick = () => {
+  more.open = false;
+  toolbar(true);
+};
 historyBox.onclick = () => {
+  more.open = false;
   const keep = historyBox.getAttribute("aria-pressed") !== "true";
   historyBox.setAttribute("aria-pressed", String(keep));
   command({ type: "history", keep });
@@ -1750,6 +1771,7 @@ message.onkeydown = (e) => {
   }
 };
 $("react").onclick = () => {
+  more.open = false;
   $("reactions").hidden = !$("reactions").hidden;
   $("react").setAttribute("aria-expanded", String(!$("reactions").hidden));
 };

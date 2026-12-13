@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <title data-ru="Настройки Duet">Duet settings</title>
     <link rel="stylesheet" href="panel.css" />
+    <link rel="stylesheet" href="watch.css" />
     <script defer src="access.js"></script>
   </head>
   <body class="options" hidden>
@@ -77,6 +78,13 @@
         Done
       </button>
       <h2 data-ru="Звонки · по желанию">Optional calls</h2>
+      <label id="quality"
+        ><input id="lowData" type="checkbox" />
+        <span data-ru="Экономить трафик камеры"
+          >Use less data for my camera</span
+        ></label
+      >
+      <small id="qualityError" role="alert"></small>
       <p
         data-ru="Можно сразу нажать «Готово». При проверке устройство включается на секунду. Вас никто не увидит и не услышит."
       >

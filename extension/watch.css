@@ -284,6 +284,7 @@ header:has(#watch:not([hidden])) {
   width: 36px;
   height: 36px;
   padding: 3px;
+  background: linear-gradient(#222a34, #141b23);
   border: 1px solid var(--line);
   border-radius: 10px;
 }
@@ -312,29 +313,106 @@ header:has(#watch:not([hidden])) {
   background: var(--accent);
   margin-right: 5px;
 }
-#watch #dial,
-#watch #leave:has(svg),
-#more summary {
-  border: 1px solid var(--line);
+#presence {
+  min-width: 0;
+}
+#devices {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+#devices button[aria-pressed="false"] svg:last-child,
+#devices button[aria-pressed="true"] svg:first-child {
+  display: none;
+}
+:is(#devices button, #more summary) {
   width: 34px;
   height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  background: var(--pill-bg);
-  color: var(--muted);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--badge-bg);
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    transform 120ms ease;
 }
+
+:is(#devices button, #more summary):hover {
+  background: rgba(42, 53, 64, 0.7);
+  color: var(--ink-primary);
+  border-color: var(--badge-ring);
+}
+
+:is(#devices button, #more summary):active {
+  transform: scale(0.94);
+}
+
+:is(#devices button, #more summary)[aria-pressed="true"] {
+  background: var(--ink-primary);
+  color: var(--ink-on-light);
+  border-color: var(--ink-primary);
+}
+
+:is(#devices button, #more summary) svg {
+  width: 15px;
+  height: 15px;
+}
+
+#watch #devices button,
 #more summary {
-  transform: rotate(90deg);
-  font-size: 10px;
+  padding: 0;
+  width: 34px;
 }
-#watch button:hover,
 #more summary:hover {
-  color: var(--accent);
+  text-decoration: none;
 }
-#watch #leave:hover {
+#more > div {
+  width: min(252px, calc(100vw - 32px));
+  max-height: calc(100dvh - 66px);
+  overflow: auto;
+  padding: 6px;
+  top: calc(100% + 8px);
+  background: linear-gradient(var(--card-highlight-top), var(--card-bottom));
+  border-radius: 12px;
+  box-shadow: 0 12px 28px #111922a6;
+}
+#more #controls {
+  display: contents;
+}
+#more button {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--ink-primary);
+  font: 400 12px/16px var(--font);
+  text-align: left;
+}
+#more button:hover,
+#more button[aria-pressed="true"] {
+  background: #2a3540a6;
+  text-decoration: none;
+}
+#more button[aria-pressed="true"]::after {
+  content: " ✓";
+}
+#more #metrics {
+  padding-inline: 10px;
+}
+#more #leave {
   color: var(--danger);
+  border-top: 1px solid var(--border);
+}
+#watch #leave {
+  color: var(--ink-primary);
 }
 #setup {
   padding: 12px;
@@ -537,10 +615,21 @@ article .link {
   background: var(--card-bottom);
 }
 #composer {
-  padding: 4px 12px 10px;
+  padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 0 0 14px 14px;
-  min-height: 78px;
+  min-height: 56px;
+  background: rgba(14, 20, 28, 0.6);
+}
+#preview[hidden] + #chatTools {
+  display: none;
+}
+#composer .row {
+  gap: 8px;
+}
+#message:focus {
+  outline: 0;
+  border-color: var(--border-strong);
 }
 #message {
   padding: 8px 11px;
@@ -550,6 +639,7 @@ article .link {
   min-height: 34px;
 }
 #composer .primary {
+  border-radius: 8px;
   width: 34px;
   height: 34px;
   display: grid;
@@ -626,4 +716,66 @@ article:has(.shot) small .link {
 }
 article small .link {
   margin-left: 4px;
+}
+
+#watch #devices #endCall {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+#watch #devices #endCall:hover {
+  background: var(--danger);
+  color: var(--ink-on-light);
+}
+#watch #devices #endCall svg {
+  width: 18px;
+  height: 18px;
+}
+#call .row:has(#callState:empty) {
+  display: none;
+}
+#call #callHint {
+  text-align: center;
+}
+#call:not([hidden]) {
+  padding: 10px 12px;
+  background: linear-gradient(var(--card-top), var(--card-bottom));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+body.options {
+  overflow: auto;
+  padding: 24px 16px;
+  background: var(--bg-ground);
+}
+.options header {
+  padding: 0 0 16px;
+}
+.options main {
+  overflow: visible;
+  padding: 0;
+}
+.options h2 {
+  font: 600 15px/20px var(--font);
+}
+.options #profile,
+.options section {
+  background: linear-gradient(var(--card-top), var(--card-bottom));
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+}
+.options #quality {
+  display: block;
+  margin: 12px 0;
+}
+.options #qualityError {
+  color: var(--danger);
+}
+.options :is(button:not(.link), select, input:not([type="checkbox"])) {
+  font-size: 12px;
+  border-radius: 8px;
+}
+.options #profile::before {
+  background-size: cover;
+  margin-bottom: 12px;
 }

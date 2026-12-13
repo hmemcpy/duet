@@ -13,23 +13,137 @@
       <strong><img src="mark.svg" alt="" />Duet</strong>
       <button id="settings" class="link" data-ru="Настройки">Settings</button>
       <div id="watch" hidden>
-        <img class="logo-tile" src="icons/128.png" alt="Duet" />
+        <img class="logo-tile" src="mark.svg" alt="Duet" />
         <div id="presence">
           <h2 id="status" aria-live="polite"></h2>
           <span id="sync" role="status" data-ru="Откройте видео"
             >Choose your video</span
           >
         </div>
-        <button id="dial" hidden></button>
-        <button id="leave" class="link"></button>
+        <div id="devices" hidden>
+          <button id="mic" type="button" aria-pressed="false">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="2" y1="2" x2="22" y2="22" />
+              <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
+              <path d="M5 10v2a7 7 0 0 0 12 5" />
+              <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33" />
+              <path d="M9 9v3a3 3 0 0 0 5.12 2.12" />
+              <line x1="12" y1="19" x2="12" y2="22" /></svg
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="9" y="2" width="6" height="13" rx="3" />
+              <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3" />
+            </svg></button
+          ><button id="cam" type="button" aria-pressed="false">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="2" y1="2" x2="22" y2="22" />
+              <path d="M10.66 6H14a2 2 0 0 1 2 2v2.34l1 1L22 8v8" />
+              <path
+                d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"
+              /></svg
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2" y="6" width="14" height="12" rx="2" />
+              <path d="m16 10 6-3v10l-6-3" />
+            </svg>
+          </button>
+          <button id="endCall" type="button" hidden>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M2 12q10-10 20 0v4a1 1 0 0 1-1.3 1l-4.5-1.5a1 1 0 0 1-.7-1V12a13 13 0 0 0-7 0v2.5a1 1 0 0 1-.7 1L3.3 17A1 1 0 0 1 2 16z"
+              />
+            </svg>
+          </button>
+        </div>
       </div>
       <details id="more">
-        <summary aria-label="More" data-ru="Ещё">•••</summary>
+        <summary aria-label="Session menu" data-ru="Меню сеанса">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="5" r="1" fill="currentColor" />
+            <circle cx="12" cy="12" r="1" fill="currentColor" />
+            <circle cx="12" cy="19" r="1" fill="currentColor" />
+          </svg>
+        </summary>
         <div>
           <button id="another" hidden data-ru="Поделиться другим видео">
             Share another video</button
-          ><small id="metrics"></small
-          ><button id="exportLog" data-ru="Скачать журнал">Export log</button>
+          ><span id="controls" hidden>
+            <button
+              type="button"
+              id="showTools"
+              data-ru="Показать панель на видео"
+            >
+              Show video toolbar
+            </button>
+            <button
+              type="button"
+              id="history"
+              aria-pressed="false"
+              data-ru="Хранить последние 15 секунд кадров"
+            >
+              Keep last 15 seconds of stills
+            </button>
+          </span>
+          <button
+            id="react"
+            type="button"
+            hidden
+            aria-expanded="false"
+            data-ru="Реакции"
+          >
+            React
+          </button>
+          <small id="metrics"></small
+          ><button id="exportLog" data-ru="Скачать журнал">Export log</button
+          ><button id="leave" hidden data-ru="Выйти из просмотра">
+            Leave watch
+          </button>
         </div>
       </details>
     </header>
@@ -60,7 +174,7 @@
           <p id="hint"></p>
         </div>
         <section id="quick" hidden>
-          <img class="kittens" src="night.svg" alt="" />
+          <img id="moviePreview" class="kittens" src="night.svg" alt="" />
           <label id="include" hidden
             ><input type="checkbox" id="includeVideo" /><span
               data-ru="Добавить это видео"
@@ -76,7 +190,7 @@
           </button>
         </section>
         <section id="joinPreview" hidden>
-          <img class="kittens" src="hello.svg" alt="" />
+          <img class="kittens" src="night.svg" alt="" />
           <strong id="joinTitle"></strong><small id="joinSite"></small>
           <button id="joinNow" class="primary"></button>
           <button id="joinOnly" class="link" data-ru="Войти без видео">
@@ -192,18 +306,7 @@
         <section id="call" hidden>
           <div class="row">
             <h3 id="callState" aria-live="polite"></h3>
-            <div class="row" id="devices" hidden>
-              <button id="mic" aria-pressed="false"></button>
-              <button id="cam" aria-pressed="false"></button>
-            </div>
-            <button class="link" id="endCall" hidden></button>
           </div>
-          <label id="quality" hidden
-            ><input id="lowData" type="checkbox" />
-            <span data-ru="Экономить трафик камеры"
-              >Use less data for my camera</span
-            ></label
-          >
           <small id="callHint"></small
           ><button class="link" id="collapse" hidden></button>
           <div id="stage" hidden>
@@ -372,11 +475,6 @@
           aria-label="Chat tools"
           data-ru="Действия в чате"
         >
-          <button id="react" type="button" aria-expanded="false"></button>
-          <div id="controls" hidden>
-            <button type="button" id="showTools"></button>
-            <button type="button" id="history" aria-pressed="false"></button>
-          </div>
           <button type="button" id="saveFrame"></button>
           <button type="button" id="discard"></button>
         </div>

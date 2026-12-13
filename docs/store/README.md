@@ -26,7 +26,7 @@ Install Duet in two Chrome profiles. Allow access to all sites, enter a name in 
 
 1. Open a video in the first profile. Choose Use current tab, check the address and click Copy invite link.
 2. Open the link in the second profile. Click Join, then Join and open video.
-3. Pause or rewind in either profile. Both players should follow. Send a message, then click Leave.
+3. Pause or rewind in either profile. Both players should follow. Send a message, then open the three-dot menu and choose Leave watch.
 
 No account, microphone or camera is required.
 
@@ -35,9 +35,9 @@ No account, microphone or camera is required.
 - **Single purpose** - Duet keeps the same video in sync for two people watching in separate browsers.
 - **sidePanel** - Shows invitations, playback controls, chat and calls beside the video.
 - **Host permissions** - A video player can load from a different site than the page. Duet needs HTTP and HTTPS access to find players locally, show the Watch together button and control the selected video. It sends encrypted invitations and replies to getduet.link.
-- **scripting** - Runs bundled scripts to find and control the player. Duet captures frames on request or when the viewer enables recent stills.
+- **scripting** - Runs bundled scripts to find and control the player. Duet previews the selected video locally and captures frames on request or when the viewer enables recent stills.
 - **webNavigation** - Finds the frame that contains the video player in the selected tab.
-- **storage** - Saves names, language, site preferences, pairing keys and diagnostic logs locally. Pending links stay in session storage until the panel reads them or Chrome closes.
+- **storage** - Saves names, language, camera quality, site preferences, pairing keys and diagnostic logs locally. Pending links stay in session storage until the panel reads them or Chrome closes.
 - **Remote code** - All executable code ships with the extension. The invitation service exchanges encrypted data.
 
 Check the [privacy policy](../../PRIVACY.md) before certifying disclosures.
@@ -46,7 +46,7 @@ Check the [privacy policy](../../PRIVACY.md) before certifying disclosures.
 
 Use [128.png](../../extension/icons/128.png) for the store icon, [tile.png](tile.png) for the 440 × 280 promotion and [marquee.png](marquee.png) for the 1400 × 560 promotion. Upload the 1280 × 800 screenshots in order.
 
-| Language | Watch together | Exchange an invitation | Chat during playback |
+| Language | Invite a partner | Share a frame | Start a video call |
 | --- | --- | --- | --- |
 | English | [1](en-1.png) | [2](en-2.png) | [3](en-3.png) |
 | Russian | [1](ru-1.png) | [2](ru-2.png) | [3](ru-3.png) |

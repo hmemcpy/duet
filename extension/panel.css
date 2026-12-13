@@ -141,7 +141,7 @@ summary:hover,
   color: var(--muted);
   padding: 5px;
 }
-#more div {
+#more > div {
   position: absolute;
   right: 0;
   top: 100%;
@@ -170,9 +170,6 @@ main {
   background-image: url("night.svg");
   max-height: min(26dvh, 220px);
   width: 100%;
-}
-#setup:has(#welcome)::before {
-  background-image: url("hello.svg");
 }
 #profile::before {
   background-image: url("portrait.svg");
@@ -326,23 +323,6 @@ header:has(#watch:not([hidden])) strong,
 #play svg {
   fill: currentColor;
   stroke-width: 2.6;
-}
-#watch #leave:has(svg) {
-  padding: 7px;
-  color: var(--muted);
-}
-#dial {
-  color: var(--accent);
-  background: var(--mine);
-  border-color: transparent;
-  border-radius: 18px;
-}
-#watch #leave:hover,
-#dial:hover {
-  background: var(--bubble);
-}
-#watch #leave:hover {
-  color: var(--danger);
 }
 #room {
   display: flex;

@@ -14,6 +14,7 @@ const Preferences = S.Struct({
   name: S.optionalKey(DisplayName),
   language: S.optionalKey(Language),
   floating: S.optionalKey(S.Boolean),
+  lowData: S.optionalKey(S.Boolean),
 });
 interface Preferences extends S.Schema.Type<typeof Preferences> {}
 class StorageError extends S.TaggedError<StorageError>()("StorageError", {}) {}

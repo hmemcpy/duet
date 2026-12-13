@@ -1,12 +1,12 @@
 # Duet
 
-Movie night for two, even when you’re miles apart. Pause or rewind and your partner’s video follows.
+Watch a movie together. When either of you pauses or rewinds, both players follow.
 
 ![Kung Fury at 17:30 alongside Duet’s shared frame captioned “TANK YOU 😂” and the reply “hahahaha 🤣”](docs/youtube.jpg)
 
-Open a video in Chrome. Choose **Use current tab**, check the address and send your partner the private invite link. They can open the video when they join.
+Send a private invite link from Duet in Chrome.
 
-Chat and calls go directly between your browsers.
+Chat and calls are encrypted and peer to peer. Each browser plays the movie locally.
 
 [Setup](docs/settings.png) · [Use current tab](docs/watch.png) · [Privacy](PRIVACY.md)
 

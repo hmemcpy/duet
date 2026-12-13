@@ -14,7 +14,7 @@ Each invitation link works once. The sender can include the current video after 
 
 ## Calls and diagnostics
 
-Both devices start off. The first request for each device opens a dedicated permission page if Chrome needs to ask. Allowing access never starts broadcasting on its own. Temporary access can expire, so each attempt checks again. The lower data setting targets 320 × 180 at 12 fps and caps the camera sender at 180 kbps. Normal mode targets 640 × 360 at 20 fps with an 800 kbps cap. These limits apply to your camera only.
+The microphone and camera buttons in the header start a call. Both devices start off. The red phone button ends the call without leaving the movie. Settings controls camera data use. The first request for each device opens a dedicated permission page if Chrome needs to ask. Allowing access never starts broadcasting on its own. Temporary access can expire, so each attempt checks again. The lower data setting targets 320 × 180 at 12 fps and caps the camera sender at 180 kbps. Normal mode targets 640 × 360 at 20 fps with an 800 kbps cap. These limits apply to your camera only.
 
 Both connections allow 12 seconds to recover after a temporary disconnect. Each panel logs a short session ID, periodic round-trip estimates, playback drift and available call statistics. Settings lets you export or clear the local log after closing the panel.
 

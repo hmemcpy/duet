@@ -1,21 +1,289 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200">
- <defs>
-  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#102827"/><stop offset=".55" stop-color="#417c82"/><stop offset=".75" stop-color="#fca478"/><stop offset="1" stop-color="#204456"/></linearGradient>
-  <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#74aaa9"/><stop offset="1" stop-color="#132e39"/></linearGradient>
-  <path id="star" d="M0 -5L1 -1L5 0L1 1L0 5L-1 1L-5 0L-1 -1Z" fill="#fff4d2"/>
- </defs>
- <path fill="url(#sky)" d="M0 0H360V200H0Z"/>
- <circle cx="232" cy="79" r="54" fill="#ffdebf" opacity=".09"/><circle cx="232" cy="79" r="40" fill="#fff1c1"/>
- <g fill="#fff"><circle cx="45" cy="66" r="1"/><circle cx="68" cy="29" r="1"/><circle cx="117" cy="52" r="1.4"/><circle cx="188" cy="18" r="1"/><circle cx="325" cy="43" r="1.4"/><circle cx="156" cy="68" r="1"/><circle cx="29" cy="23" r="1"/></g>
- <use href="#star" x="89" y="64"/><use href="#star" x="178" y="38"/><use href="#star" x="296" y="26"/>
- <path d="M45 52L122 15L49 53Z" fill="#7cead1"/>
- <path fill="#436778" d="M0 110L50 82L82 108L112 96L170 122L209 100L244 112L302 74L360 103V143H0Z"/>
- <path fill="#254959" d="M0 78L74 115L123 106L196 138L271 117L308 97L360 109V145H0Z"/>
- <path fill="url(#lake)" d="M0 133H360V200H0Z"/>
- <path stroke="#ffd6bd" stroke-width="2" stroke-linecap="round" d="M203 135h53m-35 4h25m-39 4h30m-14 5h36m-44 6h25m-14 7h18"/>
- <path fill="#14333c" d="M0 97Q47 101 104 136H0ZM360 83Q338 93 324 109L277 135H360Z"/>
- <g fill="#091c24"><path d="M0 144Q62 142 156 174Q209 199 360 153V200H0Z"/>
- <path d="M87 171Q82 145 99 128Q86 121 92 95L105 105Q115 102 124 105L137 95Q143 121 129 129Q148 148 137 181L135 194H89L87 171Z"/>
- <path d="M137 179Q130 158 147 140Q135 133 141 110L153 120Q161 117 168 120L180 111Q185 135 173 141Q191 160 183 184L179 195H138L137 179Z"/></g>
- <path stroke="#f1aa8d" stroke-width="4" fill="none" d="M96 128q17 8 35 0"/><path stroke="#7cead1" stroke-width="4" fill="none" d="M144 140q17 8 31 0"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg"
+            class="night-img"
+            id="night-img"
+            viewBox="0 0 360 200"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+          >
+            <style>
+@media (prefers-reduced-motion: no-preference) {
+  .glint {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: shimmer 4.8s ease-in-out infinite alternate;
+  }
+  .glint:nth-child(even) {
+    animation-direction: alternate-reverse;
+  }
+  .glint:nth-child(2) {
+    animation-delay: -2s;
+  }
+  .glint:nth-child(3) {
+    animation-duration: 3.7s;
+  }
+  .glint:nth-child(4) {
+    animation-delay: -5s;
+  }
+  .glint:nth-child(5) {
+    animation-duration: 3.1s;
+  }
+  .glint:nth-child(6) {
+    animation-delay: -1s;
+  }
+  .glint:nth-child(7) {
+    animation-duration: 2.7s;
+  }
+  .swell {
+    animation: drift 7s ease-in-out infinite alternate;
+  }
+  .swell.reverse {
+    animation-direction: alternate-reverse;
+    animation-duration: 5.7s;
+  }
+  .stars circle,
+  .night-img use {
+    animation: twinkle 5.8s ease-in-out infinite alternate;
+  }
+  .stars circle:nth-child(even),
+  .night-img use:nth-of-type(2) {
+    animation-duration: 3.7s;
+    animation-delay: -2.5s;
+  }
+  .stars circle:nth-child(3n),
+  .night-img use:nth-of-type(3) {
+    animation-delay: -4.2s;
+  }
+  .comet {
+    animation: shooting-star 27s linear -12s infinite;
+  }
+  .large-kitten {
+    transform-origin: 113px 178px;
+    --lean: 3deg;
+    --tip: 4deg;
+  }
+  .small-kitten {
+    transform-origin: 161px 183px;
+    --lean: -4deg;
+    --tip: -6deg;
+  }
+  .large-kitten,
+  .small-kitten {
+    animation: cuddle 18s ease-in-out infinite;
+  }
+  .coral-cat {
+    transform-origin: 114px 130px;
+  }
+  .mint-cat {
+    transform-origin: 160px 142px;
+  }
+  .coral-cat,
+  .mint-cat {
+    animation: nuzzle 18s ease-in-out infinite;
+  }
+  .small-kitten,
+  .mint-cat {
+    animation-delay: -0.55s;
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.34;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes shooting-star {
+  0%,
+  74%,
+  81%,
+  100% {
+    opacity: 0;
+  }
+  74% {
+    transform: translate(110px, -53px);
+  }
+  76% {
+    opacity: 0.95;
+  }
+  81% {
+    transform: translate(-40px, 19px);
+  }
+}
+@keyframes cuddle {
+  0%,
+  31%,
+  71%,
+  100% {
+    transform: none;
+  }
+  43%,
+  59% {
+    transform: rotate(var(--lean));
+  }
+}
+@keyframes nuzzle {
+  0%,
+  35%,
+  67%,
+  100% {
+    transform: none;
+  }
+  45%,
+  58% {
+    transform: translateY(1px) rotate(var(--tip));
+  }
+  50% {
+    transform: translateY(1.9px) rotate(var(--tip));
+  }
+}
+@keyframes shimmer {
+  from {
+    transform: translate(-3px, -0.35px) scaleX(0.72);
+    opacity: 0.48;
+  }
+  to {
+    transform: translate(3px, 0.45px) scaleX(1.07);
+    opacity: 1;
+  }
+}
+@keyframes drift {
+  from {
+    transform: translateX(-5px);
+    opacity: 0.45;
+  }
+  to {
+    transform: translateX(5px);
+    opacity: 0.95;
+  }
+}
+</style>
+<defs>
+              <linearGradient id="sky" x2="0" y2="1">
+                <stop stop-color="#102827" />
+                <stop offset=".55" stop-color="#417c82" />
+                <stop offset=".75" stop-color="#fca478" />
+                <stop offset="1" stop-color="#204456" />
+              </linearGradient>
+              <linearGradient id="lake" x2="0" y2="1">
+                <stop stop-color="#74aaa9" />
+                <stop offset="1" stop-color="#132e39" />
+              </linearGradient>
+              <path
+                id="star"
+                d="M0 -5L1 -1L5 0L1 1L0 5L-1 1L-5 0L-1 -1Z"
+                fill="#fff4d2"
+              />
+            </defs>
+            <path fill="url(#sky)" d="M0 0H360V200H0Z" />
+            <circle cx="232" cy="79" r="54" fill="#ffdebf" opacity=".09" />
+            <circle cx="232" cy="79" r="40" fill="#fff1c1" />
+            <g class="stars" fill="#fff">
+              <circle cx="45" cy="66" r="1" />
+              <circle cx="68" cy="29" r="1" />
+              <circle cx="117" cy="52" r="1.4" />
+              <circle cx="188" cy="18" r="1" />
+              <circle cx="320" cy="37" r="1.4" />
+              <circle cx="156" cy="68" r="1" />
+              <circle cx="29" cy="23" r="1" />
+            </g>
+            <use href="#star" x="89" y="64" />
+            <use href="#star" x="178" y="38" />
+            <use href="#star" x="296" y="26" />
+            <defs>
+              <linearGradient id="trail">
+                <stop stop-color="#fff4d2" />
+                <stop offset="1" stop-color="#7cead1" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <g class="comet" opacity="0">
+              <path d="M47 52L107 23L48 53Z" fill="url(#trail)" />
+              <circle cx="47" cy="52.5" r="1" fill="#fff4d2" />
+            </g>
+            <path
+              fill="#436778"
+              d="M0 110L50 82L82 108L112 96L170 122L209 100L244 112L302 74L360 103V143H0Z"
+            />
+            <path
+              fill="#254959"
+              d="M0 78L74 115L123 106L196 138L271 117L308 97L360 109V145H0Z"
+            />
+            <path fill="url(#lake)" d="M0 133H360V200H0Z" />
+            <defs>
+              <radialGradient id="moonlight">
+                <stop stop-color="#ffe0ac" stop-opacity=".55" />
+                <stop offset="1" stop-color="#ffcd94" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <ellipse
+              cx="231"
+              cy="134"
+              rx="54"
+              ry="47"
+              fill="url(#moonlight)"
+              clip-path="url(#water)"
+            />
+            <clipPath id="water">
+              <rect y="133" width="360" height="67" />
+            </clipPath>
+            <g fill="none" stroke-linecap="round">
+              <g stroke="#bfe6d8" stroke-width=".55" opacity=".4">
+                <path
+                  class="swell"
+                  d="M8 139h18m4 0h3M50 146h27M148 137h17m4 0h8M196 158h13M271 145h26m9 0h6M328 141h27"
+                />
+                <path
+                  class="swell reverse"
+                  d="M41 142h14M78 139h16M181 149h14m4 0h3M259 153h16M288 138h19M319 148h18"
+                />
+              </g>
+              <g stroke="#ffe1bf" stroke-width="1.7">
+                <path class="glint" d="M203 135h53" />
+                <path class="glint" d="M217 139h29m5 0h4" />
+                <path class="glint" d="M207 143h3m5 0h25" />
+                <path class="glint" d="M223 148h28m4 0h4" />
+                <path class="glint" d="M215 154h25" />
+                <path class="glint" d="M226 161h18" />
+                <path class="glint" d="M213 169h4m5 0h8" />
+              </g>
+            </g>
+            <path
+              fill="#14333c"
+              d="M0 97Q47 101 104 136H0ZM360 83Q338 93 324 109L277 135H360Z"
+            />
+            <g fill="#091c24">
+              <path d="M0 144Q62 142 156 174Q209 199 360 153V200H0Z" />
+              <g class="large-kitten">
+                <path
+                  d="M87 171Q82 145 99 128L113 122L129 129Q148 148 137 181L135 194H89Z"
+                />
+                <g class="coral-cat">
+                  <path
+                    d="M99 128Q86 121 92 95L105 105Q115 102 124 105L137 95Q143 121 129 129Q114 138 99 128Z"
+                  />
+                  <path
+                    stroke="#f1aa8d"
+                    stroke-width="4"
+                    fill="none"
+                    d="M96 128q17 8 35 0"
+                  />
+                </g>
+              </g>
+              <g class="small-kitten">
+                <path
+                  d="M137 179Q130 158 147 140L160 134L173 141Q191 160 183 184L179 195H138Z"
+                />
+                <g class="mint-cat">
+                  <path
+                    d="M147 140Q135 133 141 110L153 120Q161 117 168 120L180 111Q185 135 173 141Q161 149 147 140Z"
+                  />
+                  <path
+                    stroke="#7cead1"
+                    stroke-width="4"
+                    fill="none"
+                    d="M144 140q17 8 31 0"
+                  />
+                </g>
+              </g>
+            </g>
+          </svg>
