@@ -34,6 +34,16 @@ case "$MODE" in
     }
     ;;
   stage-for-review|publish-on-approval)
+    if [[ -n ${REPLACE_PENDING:-} ]]; then
+      jq -e --arg old "$REPLACE_PENDING" --arg new "$VERSION" '
+        def parts: split(".") | map(tonumber) | . + [0,0,0] | .[:4];
+        .submittedItemRevisionStatus | .state == "PENDING_REVIEW" and
+        ([.distributionChannels[].crxVersion] | unique) == [$old] and
+        ($old | parts) < ($new | parts)
+      ' <<<"$current" >/dev/null || { echo 'Pending version does not match or replacement is not newer.' >&2; exit 1; }
+      request --json '{}' "$base/$path:cancelSubmission"
+      current=$(status)
+    fi
     jq -e --arg v "$VERSION" '
       def parts: split(".") | map(tonumber) | . + [0,0,0] | .[:4];
       ((.submittedItemRevisionStatus.state // "none") | IN("none", "CANCELLED", "REJECTED")) and

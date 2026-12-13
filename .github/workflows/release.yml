@@ -12,6 +12,9 @@ on:
       version:
         description: Chrome version (e.g. 1.2). Leave blank for status only.
         type: string
+      replace_pending:
+        description: Withdraw this exact pending version before submitting a newer one (optional)
+        type: string
       notes:
         description: GitHub release notes (optional)
         type: string
@@ -83,6 +86,7 @@ jobs:
         env:
           CWS_TOKEN: ${{ steps.google.outputs.access_token }}
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          REPLACE_PENDING: ${{ inputs.replace_pending }}
         run: bash .github/store.sh
       - name: Record the submitted version and tested ZIP
         if: needs.build.result == 'success'
