@@ -10,11 +10,13 @@ Chat, draw on a still frame or start a call beside the video. Your mic and camer
 
 Both of you need Duet in Chrome and access to the same video. You each stream it from the original site and choose your own subtitles, volume and picture quality.
 
-1. Enter the name your friend will see and click **Done**.
+1. Enter the name your friend will see, click **Save name**, then **Done**.
 2. Open the same video and click **Duet** in Chrome’s toolbar.
 3. Choose **Invite someone** → **Copy invite** and send it in a private chat.
 4. Your friend chooses **I have an invitation**, pastes it, clicks **Create reply** and sends the reply back.
 5. Paste their reply and click **Watch together**. Keep both side panels open while you watch.
+
+Move over the video to share a frame. The camera lets you preview it first. The paper plane sends it immediately.
 
 Duet connects your browsers directly over encrypted WebRTC. No Duet account needed. Invitations and replies can contain IP addresses, so share them privately. [Privacy policy](PRIVACY.md)
 
@@ -26,4 +28,4 @@ Open `chrome://extensions`, enable **Developer mode** and choose **Load unpacked
 
 Duet needs **Site access → On all sites** because the player can load from a different site than the page you’re watching.
 
-[Setup](docs/settings.png) · [Invitation and call preview](docs/watch.png) · [Design notes](docs/design.md) · [Store listing and releases](docs/store/README.md)
+[Setup](docs/settings.png) · [Invitation](docs/watch.png) · [Incoming call](docs/call.jpg) · [Design notes](docs/design.md) · [Store listing and releases](docs/store/README.md)
