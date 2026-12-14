@@ -6,9 +6,14 @@ const mark = readFileSync("extension/mark.svg", "utf8");
 const font = readFileSync("worker/public/manrope2.woff2").toString("base64");
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
 try {
-  for (const square of [false, true]) {
+  for (const [path, width, height] of [
+    ["worker/public/og-wide.jpg", 1200, 630],
+    ["worker/public/og-square.jpg", 1200, 1200],
+    ["docs/github-preview.jpg", 1280, 640],
+  ]) {
+    const square = width === height;
     const page = await browser.newPage({
-      viewport: { width: 1200, height: square ? 1200 : 630 },
+      viewport: { width, height },
     });
     await page.setContent(`<!doctype html><style>
  @font-face{font-family:Manrope;src:url(data:font/woff2;base64,${font})}
@@ -46,7 +51,7 @@ try {
       await document.fonts.ready;
     }, square);
     await page.screenshot({
-      path: "worker/public/" + (square ? "og-square" : "og-wide") + ".jpg",
+      path,
       quality: 94,
     });
     await page.close();

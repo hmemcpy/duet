@@ -1,31 +1,21 @@
-# Duet • Watch together
+# Duet • Watch Together
 
 [Existing store item](https://chromewebstore.google.com/detail/dkafpfehocnaafipnkcmemkfpkfjkghp) · [Privacy policy](https://github.com/hmemcpy/duet/blob/main/PRIVACY.md)
 
-Use the **Entertainment** category. Chrome reads the title and short description from [manifest.json](../../extension/manifest.json). Use the English description and screenshots for the global listing. The Russian translation and images are ready for a localized slot when available. Keep the same item ID.
+Use the **Entertainment** category. Chrome reads the title and short description from [manifest.json](../../extension/manifest.json). Use the English description and screenshots for the global listing. Keep the same item ID.
 
-## English
+## Store description
 
-Watch a movie together, even when you’re miles apart. If either of you pauses or rewinds, the other video follows.
+Send a private link and press play. When either of you pauses or rewinds, both players follow.
 
-Open a video in Chrome, choose “Use current tab” in Duet and send your partner the private link.
-
-Chat and calls go directly between your browsers.
-
-## Русский
-
-Смотрите кино вдвоём, даже если вы в разных городах. Пауза и перемотка работают сразу у обоих.
-
-Откройте видео в Chrome, нажмите в Duet «Использовать текущую вкладку» и отправьте ссылку в личном сообщении.
-
-Сообщения и звонки идут напрямую между вашими браузерами.
+Each browser plays the movie from the original site. Chat and calls go directly between you over an encrypted connection.
 
 ## Review instructions
 
 Install Duet in two Chrome profiles. Allow access to all sites, enter a name in each profile and click Done. Keep both side panels open.
 
-1. Open a video in the first profile. Choose Use current tab, check the address and click Copy invite link.
-2. Open the link in the second profile. Click Join, then Join and open video.
+1. Open a video in the first profile. Click **Watch together** on the video, then **Use current tab** in the panel. Check the address and click Copy invite link.
+2. Open the link in the second profile. Click **Join**, then **Join and open video**.
 3. Pause or rewind in either profile. Both players should follow. Send a message, then open the three-dot menu and choose Leave watch.
 
 No account, microphone or camera is required.
@@ -46,14 +36,13 @@ Check the [privacy policy](../../PRIVACY.md) before certifying disclosures.
 
 Use [128.png](../../extension/icons/128.png) for the store icon, [tile.png](tile.png) for the 440 × 280 promotion and [marquee.png](marquee.png) for the 1400 × 560 promotion. Upload the 1280 × 800 screenshots in order.
 
-| Language | Invite a partner | Share a frame | Start a video call |
-| --- | --- | --- | --- |
-| English | [1](en-1.png) | [2](en-2.png) | [3](en-3.png) |
-| Russian | [1](ru-1.png) | [2](ru-2.png) | [3](ru-3.png) |
+1. [Send an invite link](en-1.png)
+2. [Press play](en-2.png)
+3. [Share a frame](en-3.png)
 
 ## Release Duet
 
-Use [Release Duet](https://github.com/hmemcpy/duet/actions/workflows/release.yml) on `main`. Pushes and pull requests only run tests. For a new package, enter a higher version such as `1.2` or `1.2.1`.
+Use [Release Duet](https://github.com/hmemcpy/duet/actions/workflows/release.yml) on `main`. Pushes and pull requests only run tests. For a new package, enter a version higher than the current package.
 
 | Action | Result |
 | --- | --- |

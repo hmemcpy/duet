@@ -266,14 +266,14 @@ describe("invitation relay", () => {
     expect(script).toMatch(/fallback = \(\) => \{[^}]*copy\.hidden = false/);
     expect(script).toMatch(/catch \{[^}]*fallback\(\)/);
     expect(script).toMatch(/if \(accepted === false\) return fallback\(\)/);
-    expect(html).toMatch(
-      /<button[^>]*id="join"[^>]*data-ru="[^"]+"[^>]*>\s*Join\s*</,
-    );
+    expect(html).toMatch(/<button[^>]*id="join"[^>]*>\s*Join\s*</);
+    expect(html).not.toContain("data-ru");
+    expect(html).toContain('href="data:image/svg+xml,');
     // The page never reads the key and makes no request of its own.
     expect(script).not.toContain("hash");
     expect(script).not.toMatch(/\bfetch\(|XMLHttpRequest|sendBeacon/);
     expect(html).not.toContain("http://localhost");
-    // The policy admits only the page's own inline code and nothing else.
+    // The policy admits only the page's inline code and embedded images.
     const policy = response.headers.get("content-security-policy") ?? "";
     expect(policy).toContain("default-src 'none'");
     expect(policy).toContain(`script-src 'sha256-${await sha256(script)}'`);

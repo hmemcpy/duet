@@ -1,26 +1,37 @@
 # Duet privacy policy
 
-Duet is a Chrome extension that synchronizes video playback between two people. No account is required. Link invitations use a temporary connection service on Cloudflare. Manual invitations work without that service.
+Duet keeps two video players in sync. Each browser loads the movie from the original website. The browsers exchange playback commands and timing directly. It does not rebroadcast the movie.
 
-## What Duet handles
+## When you invite someone
 
-- **Invitations.** If you create a link, Duet encrypts the connection details in your browser. The service handles encrypted invitations and replies for up to five minutes. Cloudflare receives request metadata including IP addresses. The decryption key is in the link fragment. Anyone with the full link can try to join, so send it privately. The link may remain in browser history, clipboard or the app you send it through. Duet can hold a pending invitation in Chrome session storage until the panel reads it or the browser exits. It ignores expired links.
-- **Video sharing.** If you include a video in an invitation or share one in the panel, the recipient receives the title and full page address, which can contain private parameters. Check the address before sharing. Opening a shared video contacts the destination site.
-- **Profile and typing.** Duet stores your display name and language choice in this browser. It shares your display name with the person you connect to. While you write, Duet sends a typing indicator. It does not send draft text or unsent frames and drawings.
-- **Website access.** Duet requires access to all HTTP and HTTPS sites at installation. It looks for video players locally to show a Watch together button. **Customize by site** lists open websites in this window and saved choices. Always show and Never show store the address bar’s site origin in this browser, even for embedded players. Automatic removes that choice. These settings affect only the button. If you restrict site access in Chrome, you must restore it before starting a new session.
-- **Friends.** If both people opt in, Duet stores a nickname and a shared pairing key in the local extension profile until you forget the friend or remove the extension. The nickname stays local. Encrypted return codes include a stable pairing identifier and creation time. Anyone with access to the saved key can read that pair’s codes, so keep sharing them privately. Forgetting a friend does not erase the other person’s copy.
-- **Optional calls.** Duet saves your camera data preference locally. Joining a call does not start capture. Turning on the mic or camera requests access to that device and shares its stream directly with your partner over encrypted WebRTC. Turning it off stops that device. Ending the call stops both. Duet does not record calls. Your partner could record independently.
-- **Embedded players.** Duet checks the addresses of frames in the selected tab to locate the player. Access to all sites lets Duet sync and capture frames from a player hosted on a different site without asking for each site separately.
-- **Playback information.** Duet accesses the video player in the tab you choose to sync. The invitation preview stays in your browser. It exchanges playback state and timing with your watch partner so the two players can stay in sync.
-- **Chat and still frames.** The messages and annotated still frames you send go directly to your watch partner over an encrypted WebRTC connection. If you enable the recent-stills feature, Duet keeps the most recent stills in memory in your browser. The underlying video streams separately from its original website in each browser.
-- **Network information.** Duet uses Google and Cloudflare STUN servers to help the two browsers establish the direct connection. These services receive the network information needed to respond to the connection request. The invite and reply codes can contain IP addresses and connection details. You choose how and with whom to share those codes.
+Duet encrypts the invitation and reply in your browser. A Cloudflare service at getduet.link holds each encrypted message until the other browser collects it. Invitations expire after five minutes. The service rejects expired requests and schedules deletion of any unclaimed data.
 
-## Retention and use
+The part of the link after `#` contains the decryption key. Browsers omit that part from the web request. Clicking **Join** passes the full link to the extension. Chrome can keep a pending link in session storage until the panel reads it or the browser closes. Duet ignores expired links.
 
-Duet keeps up to 5,000 diagnostic events locally across sessions. Events older than 24 hours are removed on the next log write or export. You can clear the log in Settings. Export log saves a local text file with UTC times, extension version, connection states, network error numbers, device and player access events, and timing measurements. It excludes addresses, pairing codes, page URLs, media and messages. Duet never uploads these logs. Files you download remain until you delete them.
+**Send the link privately.** Anyone with the complete link can try to use it. Your browser history, clipboard or messaging app may keep a copy. Manual codes and QR images bypass the invitation service and can contain connection details, including IP addresses. Keep those private too.
 
-Duet keeps chat and recent stills in memory during the session. Closing the panel ends the session. Copies you or your partner save, and codes you send through another app, are handled separately by you or that app.
+If you include a movie or share a different one later, your partner receives the page title and full URL. Check it for private information before sharing. Duet can capture a still for your invitation preview. That still stays on your device. Your partner chooses whether to open the link.
 
-Duet uses this information to provide the shared watch session. The connection service does not carry chat or call media. Duet does not sell user data.
+## While you watch
 
-For privacy questions, contact hmemcpy@gmail.com.
+- **Connection.** Duet contacts Google and Cloudflare STUN servers to find a direct route between your browsers. Those servers receive network information including your IP address. Your partner’s browser can also learn your IP address.
+- **Chat and frames.** Your display name, typing indicator, messages and frames you send go directly to your partner over encrypted WebRTC. Drafts and unsent drawings stay local. If you enable recent frames, Duet temporarily keeps stills in memory. Closing the panel ends the session. Your partner can save what you send.
+- **Calls.** Your microphone and camera start off. You choose when to share your microphone or camera. Chrome may ask for permission. Duet sends the audio and video directly to your partner over encrypted WebRTC. Turning off a device stops its stream. Ending the call stops both. Testing a device in Settings stays local. Duet does not record calls, but your partner could.
+
+## Website access
+
+Duet requests access to HTTP and HTTPS sites because a video can be embedded from another domain. It checks pages and frames locally to find players, display **Watch together**, control the selected video and capture stills. Restricting site access in Chrome prevents new sessions until you restore access.
+
+**Customize by site** lists sites open in the current window and saved choices. **Always show** and **Never show** save the top-level site’s origin in this browser. **Automatic** removes that choice. These choices affect the button only.
+
+Cloudflare serves getduet.link, including the demo and invitation pages. It receives request metadata such as IP addresses, request paths and times. The homepage checks your browser locally to display the appropriate extension button. The site has no analytics scripts or advertising cookies.
+
+## What stays in your browser
+
+- **Settings.** Duet saves your display name, language, camera data preference and button settings in your local browser profile. You can change them in Settings.
+- **Saved friends.** If you both agree to save a pairing, Duet stores a local nickname and a shared key. Encrypted return codes include a pairing identifier and creation time. Anyone with the saved key can read that pair’s codes. Forgetting a friend removes your copy of the key. It does not remove theirs.
+- **Diagnostics.** Duet keeps up to 5,000 events locally across sessions. The next log write or export removes entries older than 24 hours. Events include UTC times, a short session ID, connection states, network error numbers, device and player access events, and timing measurements. They exclude IP addresses, page URLs, pairing codes, media and messages. **Clear log** deletes the local log. **Export log** saves a text file with the extension version and events. Duet does not upload it.
+
+Removing the extension clears its local data. Downloaded files and copies saved elsewhere remain until you delete them.
+
+Duet uses this information to provide the shared session and does not sell user data. For questions, email [hmemcpy@gmail.com](mailto:hmemcpy@gmail.com).

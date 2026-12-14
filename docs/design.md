@@ -1,5 +1,9 @@
 # Watching together
 
+The [homepage](https://getduet.link/) and [store listing](store/README.md) use the mint double-play mark and the moonlit lake. The store uses original kitten art throughout. The homepage and repository use the movie example. The profile page keeps the smiling portrait. Only the homepage footer and guest join preview animate the lake.
+
+Run `npm run build` to sync the lake artwork from the homepage into the extension. Run `node scripts/social.mjs` with `CHROME` pointing to Chrome for Testing to regenerate the website cards and [repository preview](github-preview.jpg). The repository preview also serves as the README banner.
+
 The panel names the person first and gives each step one main action. The side panel uses Inter on a dark background with the kitten illustrations on entry and invitation screens. The playback card shows the video title, sync state and time. Dragging previews a position locally. Releasing the slider seeks once for both people, preserving play or pause. Arrow keys step one second and the skip buttons move ten seconds. The player stays on the page. Chat can scroll without moving playback controls or the composer. Timing and logs live under **•••**.
 
 Duet asks for a name before the first invitation. All access choices are separate. A device test stops its tracks immediately. Joining a call starts with both devices off.

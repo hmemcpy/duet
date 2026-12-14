@@ -1,14 +1,14 @@
 # Duet signaling worker
 
-A Cloudflare Worker that carries one encrypted invitation between two browsers for up to five minutes. It replaces the copy-and-paste step of pairing with a link. Signaling only: no accounts, no media, no logging, and it cannot read what it holds.
+The Cloudflare Worker serves the website, the demo video and one-time invitation links. The invitation service handles encrypted offers and replies for up to five minutes. Playback control, chat and calls go directly between browsers.
 
 It is live at `https://getduet.link`. The protocol, the API and the privacy contract are in [docs/signaling.md](../docs/signaling.md).
 
 ## Homepage
 
-The static homepage lives in `worker/public/`. Wrangler serves matching files first. The Worker handles `/join/<id>` and `/inv/<id>` as before. Keep invitation paths out of the static directory.
+The static homepage lives in `worker/public/`. Wrangler serves the static files. The Worker handles byte ranges for `/duet.mp4` and routes for `/join/<id>` and `/inv/<id>`. Keep invitation paths out of the static directory.
 
-The Chrome button is disabled until launch. When the listing is ready, replace the disabled button in `index.html` with a link to the Chrome Web Store listing.
+The browser button is disabled until launch. Its icon and label come from `public/site.js`. The homepage and invitation page are in English. Language selection lives in the extension.
 
 ## Run
 
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-This serves `http://localhost:8787`. The extension client in `src/signaling.ts` points at the live relay, so [docs/signaling.md](../docs/signaling.md#run-and-test-locally) explains how to test a local relay through it.
+This serves `http://localhost:8787`. The extension client in `../src/signaling.ts` points at the live relay, so [docs/signaling.md](../docs/signaling.md#run-and-test-locally) explains how to test a local relay through it.
 
 ## Test
 

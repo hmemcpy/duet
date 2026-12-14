@@ -5,9 +5,7 @@ const style = `
 :root {
   color-scheme: dark;
   --bg: #111922;
-  --surface: #1b222c;
   --accent: #e6eaf0;
-  --ink: #111922;
   --line: #2a3540;
   --muted: #8b939e;
   --text: #e6eaf0;
@@ -71,6 +69,9 @@ button:focus-visible {
 [hidden] {
   display: none;
 }
+#note:empty {
+  display: none;
+}
 #note {
   min-height: 40px;
   margin: 18px 0 0;
@@ -87,9 +88,6 @@ footer {
   font-size: 12px;
   color: var(--muted);
 }
-footer span {
-  flex: 1 1 200px;
-}
 a {
   color: inherit;
   white-space: nowrap;
@@ -100,22 +98,12 @@ a {
 // extension; this script never reads it and never makes a request. Without the
 // extension, the same click offers the link to copy and paste into Duet.
 const script = `
-const russian = navigator.language.startsWith("ru");
-document.documentElement.lang = russian ? "ru" : "en";
-if (russian)
-  for (const node of document.querySelectorAll("[data-ru]"))
-    node.textContent = node.dataset.ru;
 const join = document.getElementById("join");
 const copy = document.getElementById("copy");
 const note = document.getElementById("note");
-const say = (english, translation) =>
-  (note.textContent = russian ? translation : english);
 const fallback = () => {
   copy.hidden = false;
-  say(
-    "Duet did not answer. Copy this link, then paste it into Duet.",
-    "Duet не ответил. Скопируйте ссылку и вставьте её в Duet.",
-  );
+  note.textContent = "Duet did not answer. Copy this link, then paste it into Duet.";
 };
 join.addEventListener("click", async () => {
   join.disabled = true;
@@ -126,10 +114,7 @@ join.addEventListener("click", async () => {
     const accepted = await chrome.runtime.sendMessage("dkafpfehocnaafipnkcmemkfpkfjkghp", { type: "duetJoin", url: location.href });
     clearTimeout(timer);
     if (accepted === false) return fallback();
-    say(
-      "Duet has your invitation. You can close this tab.",
-      "Duet получил приглашение. Можно закрыть вкладку.",
-    );
+    note.textContent = "Duet has your invitation. You can close this tab.";
   } catch {
     clearTimeout(timer);
     fallback();
@@ -138,63 +123,35 @@ join.addEventListener("click", async () => {
 copy.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(location.href);
-    say(
-      "Copied. Paste the link into Duet.",
-      "Скопировано. Вставьте ссылку в Duet.",
-    );
+    note.textContent = "Copied. Paste the link into Duet.";
   } catch {
-    say(
-      "Could not copy. Select the address bar and copy the address.",
-      "Не удалось скопировать. Выделите адрес в адресной строке и скопируйте его.",
-    );
+    note.textContent = "Could not copy. Select the address bar and copy the address.";
   }
 });
 `;
 
+const mark =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="36" height="32" viewBox="0 0 36 32" aria-label="Duet"><path fill="#219c82" d="M3 5Q3 0 8 3L27 14Q30 16 27 18L8 29Q3 32 3 27Z"/><path fill="#7be3c7" d="M15 7Q15 4 19 6L34 15Q36 16 34 17L19 26Q15 28 15 25Z"/></svg>';
 const html = `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title data-ru="Смотрите вместе в Duet">Watch together on Duet</title>
+    <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(mark)}" />
+    <title>Duet • Watch Together</title>
     <style>${style}</style>
   </head>
   <body>
     <main>
-      <svg width="36" height="32" viewBox="0 0 36 32" aria-label="Duet"><path fill="#219c82" d="M3 5Q3 0 8 3L27 14Q30 16 27 18L8 29Q3 32 3 27Z"/><path fill="#7be3c7" d="M15 7Q15 4 19 6L34 15Q36 16 34 17L19 26Q15 28 15 25Z"/></svg>
-      <h1 data-ru="Друг ждёт вас, чтобы посмотреть вместе">
-        Your friend is waiting to watch with you
-      </h1>
-      <p
-        data-ru="Нажмите «Присоединиться», чтобы принять приглашение в Duet. До нажатия ничего не запускается."
-      >
-        Click Join to accept the invitation in Duet. Nothing starts until you
-        click.
-      </p>
-      <button id="join" data-ru="Присоединиться">Join</button>
-      <button
-        id="copy"
-        class="copy"
-        hidden
-        data-ru="Скопировать ссылку"
-      >
-        Copy this link
-      </button>
+      ${mark}
+      <h1>Watch Together</h1>
+      <p>Click Join to review the invitation in Duet.</p>
+      <button id="join">Join</button>
+      <button id="copy" class="copy" hidden>Copy this link</button>
       <p id="note" role="status"></p>
       <footer>
-        <span
-          data-ru="Ссылка и есть приглашение. Эта страница только передаёт её расширению Duet."
-        >
-          The link is the invitation. This page only hands it to the Duet
-          extension.
-        </span>
-        <a
-          href="https://github.com/hmemcpy/duet/blob/main/PRIVACY.md"
-          data-ru="Конфиденциальность"
-        >
-          Privacy
-        </a>
+        <a href="https://github.com/hmemcpy/duet/blob/main/PRIVACY.md">Privacy</a>
       </footer>
     </main>
     <script>${script}</script>
@@ -214,7 +171,7 @@ const hash = async (text: string) =>
 const policy = (async () => {
   const code = await hash(script);
   const css = await hash(style);
-  return `default-src 'none'; script-src 'sha256-${code}'; style-src 'sha256-${css}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+  return `default-src 'none'; img-src data:; script-src 'sha256-${code}'; style-src 'sha256-${css}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 })();
 
 export async function page() {

@@ -17,14 +17,10 @@ if (chrome.runtime.id !== "dkafpfehocnaafipnkcmemkfpkfjkghp") {
       if (!event.isTrusted) return;
       join.disabled = true;
       const note = document.getElementById("note");
-      const russian = document.documentElement.lang === "ru";
       const fallback = () => {
         const copy = document.getElementById("copy");
         if (copy) copy.hidden = false;
-        if (note)
-          note.textContent = russian
-            ? "Скопируйте ссылку и вставьте её в Duet."
-            : "Copy this link and paste it into Duet.";
+        if (note) note.textContent = "Copy this link and paste it into Duet.";
       };
       const timeout = window.setTimeout(fallback, 10000);
       chrome.runtime
@@ -32,9 +28,7 @@ if (chrome.runtime.id !== "dkafpfehocnaafipnkcmemkfpkfjkghp") {
         .then((accepted: unknown) => {
           if (accepted !== true) return fallback();
           if (note)
-            note.textContent = russian
-              ? "Проверьте приглашение в боковой панели Duet."
-              : "Review the invitation in the Duet side panel.";
+            note.textContent = "Review the invitation in the Duet side panel.";
         }, fallback)
         .finally(() => window.clearTimeout(timeout));
     },

@@ -2,18 +2,18 @@
 
 `worker/` is a Cloudflare Worker that carries one encrypted invitation between two browsers. It replaces the copy-and-paste step of pairing with a link. Manual pairing with a code or QR stays available as the alternative.
 
-The relay only moves signaling. It never relays video, audio or chat, needs no account, logs nothing, and keeps nothing once an invitation is read or expired.
+The relay carries encrypted connection details. It deletes each message on collection and schedules cleanup for expired invitations. Chat, calls and shared frames go directly between browsers.
 
 The worker is `duet-signaling` and is live at `https://getduet.link`. New invitations use this domain.
 
 ## What the relay can see
 
 - The browser picks a random 256-bit key and seals each payload with AES-GCM before anything leaves. The relay stores ciphertext only.
-- The link is `<origin>/join/<id>#<key>`. The key sits in the fragment, which browsers never send, so a request carries only the id and the ciphertext.
-- The relay sees request times, sizes and the usual request metadata of any Cloudflare Worker. Names, network details and the key stay inside the ciphertext.
+- The link is `<origin>/join/<id>#<key>`. Browsers omit the fragment from HTTP requests.
+- Cloudflare sees request times, sizes and network metadata such as IP addresses. The link key stays in the URL fragment. Connection details and any included video address are encrypted.
 - Tampering can only break an invitation. The role and the id are authenticated with each payload, so an offer cannot come back as a reply and a payload cannot move to another link.
 
-The `/join` page is code served by the relay, and a browser runs it with the key in its address bar. The page never reads the key and makes no request. Its content security policy permits only its own inline code. Pasting a link into Duet without opening it avoids the page.
+The `/join` page is code served by the relay, and a browser runs it with the key in its address bar. Clicking **Join** passes the complete link to the extension without making a network request. Its content security policy allows hashed inline scripts and styles plus an embedded icon. Pasting a link into Duet without opening it avoids the page.
 
 ## The life of an invitation
 
@@ -35,11 +35,11 @@ An id is 22 base64url characters that the inviter picks at random. Any other pat
 | `PUT /inv/<id>/reply` | Stores the one reply, after the offer was read.         | `204` stored, `409` offer unread or reply already stored, `410` gone |
 | `GET /inv/<id>/reply` | Hands out the reply once, then deletes everything.      | `200 {"data":"…"}`, `404` no reply yet, `410` gone                   |
 | `GET /join/<id>`      | Serves the landing page. It never wakes the invitation. | `200`                                                                |
-| `GET /`               | Names the service and links here.                       | `200`                                                                |
+| `GET /`               | Serves the Duet homepage.                       | `200`                                                                |
 
 A `PUT` body that is not `{"data":"<string>"}` answers `400`. One over 87,430 bytes answers `413` and is not kept. `410` means the invitation expired, was completed or never existed. The relay keeps no record of finished invitations, so it cannot tell these apart.
 
-Responses carry `Cache-Control: no-store`. Only the extension's origin gets CORS headers. The extension normally calls the relay with its host permission and needs none.
+Invitation responses carry `Cache-Control: no-store`. Only the extension's origin gets CORS headers. The extension normally calls the relay with its host permission and needs none.
 
 ## Wire format
 
@@ -54,7 +54,7 @@ A payload is a string of at most 65,536 UTF-8 bytes, the 64 KB cap. Sealed, it i
 
 ## Landing page
 
-`/join/<id>` is one static page in English and Russian, following Chrome's light or dark theme. It does nothing until the reader clicks **Join**. For an unpacked build, the invitation content script handles a trusted click on **Join** before the page handler runs. It sends the current URL to its own extension without exposing the installation ID. Both handlers use the same sender and URL checks in the service worker.
+`/join/<id>` is an English page with the same dark theme as the extension. It does nothing until the reader clicks **Join**. For an unpacked build, the invitation content script handles a trusted click on **Join** before the page handler runs. It sends the current URL to its own extension without exposing the installation ID. Both handlers use the same sender and URL checks in the service worker.
 
 For the store build, the page sends the message to the published ID:
 

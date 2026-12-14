@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chromium } from "playwright-core";
+import { chromium, type Locator } from "playwright-core";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
@@ -81,6 +81,18 @@ test("Watch together follows video, dismissal and display preferences", async (t
   await settings.getByText("Allowed on all websites").waitFor();
   await page.bringToFront();
   const toolbar = page.locator("html > div");
+  // Discovery attaches its pointer listener asynchronously on load and after
+  // settings change. Keep moving across the video while it becomes ready.
+  async function hoverUntilVisible(video: Locator, bar: Locator) {
+    const deadline = Date.now() + 5000;
+    let x = 20;
+    do {
+      await video.hover({ position: { x, y: 40 } });
+      if (await bar.isVisible()) return;
+      x = x === 20 ? 60 : 20;
+    } while (Date.now() < deadline);
+    await bar.waitFor({ timeout: 500 });
+  }
   const hover = async () => {
     await page.waitForFunction(
       () =>
@@ -106,8 +118,7 @@ test("Watch together follows video, dismissal and display preferences", async (t
       document.body.prepend(large);
     }
   });
-  await hover();
-  await toolbar.waitFor();
+  await hoverUntilVisible(page.locator("video").first(), toolbar);
   await toolbar.waitFor({ state: "detached", timeout: 5000 });
   await page.locator("body").evaluate((el) => el.setAttribute("role", "feed"));
   await hover();
@@ -121,9 +132,13 @@ test("Watch together follows video, dismissal and display preferences", async (t
       .locator("#exceptions")
       .screenshot({ path: resolve(process.env.CAPTURES, "exceptions.png") });
   await settings.selectOption("#popup", "always");
+  // The select event returns before Chrome persists the per-site choice.
+  await settings.waitForFunction(
+    async (key) => (await chrome.storage.local.get(key))[key] === false,
+    "hide:" + new URL(page.url()).origin,
+  );
   await page.bringToFront();
-  await hover();
-  await toolbar.waitFor();
+  await hoverUntilVisible(page.locator("video").first(), toolbar);
   await settings.bringToFront();
   await settings.selectOption("#popup", "never");
   await settings.waitForSelector("#restore");
@@ -141,8 +156,7 @@ test("Watch together follows video, dismissal and display preferences", async (t
     .evaluate((v) => v.remove());
   await toolbar.waitFor({ state: "detached" });
   await page.locator("video").evaluate((v) => v.setAttribute("width", "640"));
-  await hover();
-  await toolbar.waitFor();
+  await hoverUntilVisible(page.locator("video").first(), toolbar);
   const box = await toolbar.boundingBox();
   assert.ok(box);
   await page.mouse.click(box.x + box.width - 10, box.y + 15);
@@ -150,8 +164,7 @@ test("Watch together follows video, dismissal and display preferences", async (t
   await settings.bringToFront();
   await settings.getByText("Restore hidden sites").click();
   await page.bringToFront();
-  await hover();
-  await toolbar.waitFor();
+  await hoverUntilVisible(page.locator("video").first(), toolbar);
   await page.evaluate((port) => {
     const frame = document.createElement("iframe");
     frame.width = "680";
@@ -168,9 +181,8 @@ test("Watch together follows video, dismissal and display preferences", async (t
         v.addEventListener("loadeddata", resolve, { once: true }),
       );
   });
-  await embed.locator("video").hover();
   const embeddedBar = embed.locator("html > div");
-  await embeddedBar.waitFor({ timeout: 5000 });
+  await hoverUntilVisible(embed.locator("video"), embeddedBar);
   const bounds = await embeddedBar.boundingBox();
   assert.ok(bounds);
   await page.mouse.click(bounds.x + bounds.width - 18, bounds.y + 18);
