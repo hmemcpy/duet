@@ -594,14 +594,6 @@ body {
 .panel-shot {
   max-width: 306px;
 }
-.panel-shot,
-.shared-frame {
-  cursor: zoom-in;
-}
-.panel-shot:focus-visible,
-.shared-frame:focus-visible {
-  outline: 2px solid #7cead1;
-}
 .play-copy {
   grid-area: 1 / 1;
   text-align: center;
