@@ -140,6 +140,11 @@ const html = `<!doctype html>
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(mark)}" />
     <title>Duet • Watch Together</title>
+    <meta property="og:title" content="Duet • Watch Together" />
+    <meta property="og:description" content="You share the remote. Duet syncs play, pause and rewind without streaming the movie." />
+    <meta property="og:image" content="https://getduet.link/og-wide.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Duet • Watch Together" />
     <style>${style}</style>
   </head>
   <body>
