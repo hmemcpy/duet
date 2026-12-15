@@ -39,7 +39,6 @@
   --bg-top: #0d222a;
   --bg-bottom: #225e66;
   --ink: #f1f3e9;
-  --pill-border: #79918f;
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -217,45 +216,31 @@ body {
   will-change: transform;
 }
 
-.coming-soon-pill {
-  background: transparent;
-  border: 0;
-  font-family: inherit;
-  position: relative;
-  margin-top: 32px;
+.install {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 13px;
-  border-radius: 30px;
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 300;
-  color: var(--ink);
-  user-select: none;
+  gap: 11px;
+  margin-top: 28px;
+  padding: 15px 29px;
+  border-radius: 32px;
+  background: #91efd3;
+  color: #0b2925;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+  text-decoration: none;
+  box-shadow: 0 6px 28px #63e7bd26;
 }
-
-.pill-border-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: visible;
+.install:hover {
+  background: #b2f9e3;
 }
-
-.pill-border-rect {
-  fill: none;
-  stroke: var(--pill-border);
-  stroke-width: 1;
+.install:active {
+  background: #74dfbf;
 }
-
-.pill-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  position: relative;
-  z-index: 1;
+.install:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 5px;
 }
 
 /* Night Illustration */
@@ -315,14 +300,6 @@ body {
 .js-motion .night-img.is-in {
   transform: scale(1);
   transition: transform 1200ms var(--ease-out-soft) 100ms;
-}
-
-.js-motion .pill-label {
-  opacity: 0;
-}
-.js-motion .coming-soon-pill.is-in .pill-label {
-  opacity: 1;
-  transition: opacity 500ms var(--ease-out-soft) 1150ms;
 }
 
 /* Responsive: Tablet / Narrow Desktop */

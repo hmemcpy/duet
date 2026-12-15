@@ -2,9 +2,6 @@
   const reducedMotion =
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const pill = document.getElementById("coming-soon-pill");
-  const pillRect = document.getElementById("pill-border-rect");
-
   async function desktopBrowser() {
     const { userAgent, userAgentData, brave } = navigator;
     if (
@@ -33,42 +30,9 @@
     if (browser) {
       icon.src = "/" + browser.toLowerCase() + ".png";
       icon.hidden = false;
-      label.textContent = "Coming soon to " + browser;
-    } else {
-      label.textContent = "Use Chrome or Brave on desktop";
+      label.textContent = "Add to " + browser;
     }
-    document.fonts.ready.then(() => sizePillBorder(!reducedMotion));
   });
-
-  function sizePillBorder(animate) {
-    if (!pill || !pillRect) return;
-    const w = pill.offsetWidth;
-    const h = pill.offsetHeight;
-    const r = Math.min(30, h / 2);
-    pillRect.setAttribute("width", Math.max(0, w - 1));
-    pillRect.setAttribute("height", Math.max(0, h - 1));
-    pillRect.setAttribute("rx", r);
-    pillRect.setAttribute("ry", r);
-
-    try {
-      const len = pillRect.getTotalLength();
-      if (animate && !reducedMotion) {
-        pillRect.style.transition = "none";
-        pillRect.style.strokeDasharray = len;
-        pillRect.style.strokeDashoffset = len;
-        pillRect.getBoundingClientRect();
-        pillRect.style.transition =
-          "stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1) 850ms";
-        pillRect.style.strokeDashoffset = "0";
-      } else {
-        pillRect.style.transition = "none";
-        pillRect.style.strokeDasharray = "none";
-        pillRect.style.strokeDashoffset = "0";
-      }
-    } catch (e) {
-      pillRect.style.strokeDasharray = "none";
-    }
-  }
 
   if (!reducedMotion) {
     document.documentElement.classList.add("js-motion");
@@ -79,14 +43,9 @@
         const nightImg = document.getElementById("night-img");
         if (heroTitle) heroTitle.classList.add("is-in");
         if (nightImg) nightImg.classList.add("is-in");
-        if (pill) pill.classList.add("is-in");
       });
     });
   }
-
-  window.addEventListener("resize", function () {
-    sizePillBorder(false);
-  });
 
   const promo = document.querySelector("#promo");
   const video = promo.querySelector("video");

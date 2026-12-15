@@ -38,7 +38,7 @@ Use [128.png](../../extension/icons/128.png) for the store icon, [tile.png](tile
 
 1. [Send an invite link](en-1.png)
 2. [Press play](en-2.png)
-3. [Share a frame](en-3.png)
+3. [Watch Together](en-3.png)
 
 ## Release Duet
 
